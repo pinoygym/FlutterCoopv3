@@ -1,0 +1,208 @@
+generator client {
+  provider = "dart C:/Users/HI/AppData/Local/Pub/Cache/hosted/pub.dev/orm-1.0.5/bin/orm.dart"
+  output   = "../lib/src/generated"
+  binaryTargets = ["native", "windows"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Old Schema Retained ---
+
+model Comment {
+  id         String    @id
+  targetId   String
+  proposalId String?
+  authorId   String
+  text       String
+  createdAt  DateTime  @default(now())
+  Member     Member    @relation(fields: [authorId], references: [id])
+  Proposal   Proposal? @relation(fields: [proposalId], references: [id])
+}
+
+model DesignTemplate {
+  id        String   @id
+  name      String
+  theme     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+}
+
+model Farm {
+  id          String   @id
+  ownerId     String
+  name        String
+  crop        String
+  size        Float
+  latitude    Float
+  longitude   Float
+  lastHarvest String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime
+  Member      Member   @relation(fields: [ownerId], references: [id])
+}
+
+model Member {
+  id             String        @id
+  name           String
+  email          String?       @unique
+  phone          String
+  role           String
+  memberType     MemberType?
+  status         MemberStatus  @default(PENDING)
+  bio            String?
+  skills         String[]
+  walletBalance  Float         @default(0)
+  shareCapital   Float         @default(0)
+  savingsBalance Float         @default(0)
+  theme          String        @default("heritage")
+  customTheme    Json?
+  profileImage   String?
+  gamification   Json?
+  address        String?
+  bloodType      String?
+  validityDate   String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime
+  password       String?
+  Comment        Comment[]
+  Farm           Farm[]
+  Project        Project[]
+  Proposal       Proposal[]
+  Task           Task[]
+  Transaction    Transaction[]
+  
+  // New Relation
+  Loans          Loan[]
+}
+
+model Project {
+  id          String     @id
+  title       String
+  description String
+  status      String
+  progress    Float      @default(0)
+  dueDate     String?
+  leaderId    String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime
+  Member      Member     @relation(fields: [leaderId], references: [id])
+  Proposal    Proposal[]
+  Task        Task[]
+}
+
+model Proposal {
+  id           String    @id
+  projectId    String?
+  title        String
+  description  String
+  authorId     String
+  status       String
+  votesFor     String[]
+  votesAgainst String[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime
+  Comment      Comment[]
+  Member       Member    @relation(fields: [authorId], references: [id])
+  Project      Project?  @relation(fields: [projectId], references: [id])
+}
+
+model Task {
+  id         String   @id
+  projectId  String
+  title      String
+  assigneeId String?
+  status     String
+  points     Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime
+  Member     Member?  @relation(fields: [assigneeId], references: [id])
+  Project    Project  @relation(fields: [projectId], references: [id])
+}
+
+model Transaction {
+  id          String          @id
+  memberId    String
+  type        TransactionType
+  amount      Float
+  date        DateTime        @default(now())
+  description String
+  createdAt   DateTime        @default(now())
+  Member      Member          @relation(fields: [memberId], references: [id])
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+enum MemberType {
+  A
+  B
+  C
+}
+
+enum TransactionType {
+  CASH_IN
+  SEND_MONEY
+  PAY_BILLS
+  COOP_LOAN
+}
+
+enum UserRole {
+  ADMIN
+  MEMBER
+  FARMER
+  TRADER
+  INVESTOR
+}
+
+// --- New Loan System Modules ---
+
+model LoanProduct {
+  id           String   @id @default(uuid())
+  name         String
+  interestRate Float
+  durationDays Int
+  createdAt    DateTime @default(now())
+  loans        Loan[]
+}
+
+model Loan {
+  id            String              @id @default(uuid())
+  memberId      String
+  productId     String
+  amount        Float
+  status        String              // PENDING, APPROVED, ACTIVE, PAID, OVERDUE, REJECTED
+  disbursedDate DateTime?
+  dueDate       DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  member        Member              @relation(fields: [memberId], references: [id])
+  product       LoanProduct         @relation(fields: [productId], references: [id])
+  payments      Payment[]
+  schedules     RepaymentSchedule[]
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  loanId    String
+  amount    Float
+  date      DateTime @default(now())
+  reference String?
+  createdAt DateTime @default(now())
+  loan      Loan     @relation(fields: [loanId], references: [id])
+}
+
+model RepaymentSchedule {
+  id        String   @id @default(uuid())
+  loanId    String
+  dueDate   DateTime
+  amount    Float
+  interest  Float
+  status    String   @default("PENDING")
+  loan      Loan     @relation(fields: [loanId], references: [id])
+}

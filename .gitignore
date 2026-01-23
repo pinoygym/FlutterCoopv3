@@ -1,0 +1,38 @@
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+.packages
+build/
+
+# Android
+**/*.apk
+**/*.aab
+**/*.bundle
+
+# Web
+build/web/
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Node/Prisma
+node_modules/
+dist/
+.env
+
+# Logs
+*.log
+analysis.txt
+test_output.txt
+test_output_cmd.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Platform Specific
+windows/

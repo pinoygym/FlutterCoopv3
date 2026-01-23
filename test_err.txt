@@ -1,0 +1,47 @@
+00:00 +0: loading D:/GitHub/FlutterCoopv3/test/full_flow_test.dart
+00:00 +0 -1: loading D:/GitHub/FlutterCoopv3/test/full_flow_test.dart [E]
+  Failed to load "D:/GitHub/FlutterCoopv3/test/full_flow_test.dart":
+  Compilation failed for testPath=D:/GitHub/FlutterCoopv3/test/full_flow_test.dart: test/full_flow_test.dart:25:34: Error: Undefined name 'Icons'.
+      await tester.tap(find.byIcon(Icons.add));
+                                   ^^^^^
+  test/full_flow_test.dart:28:48: Error: Undefined name 'TextFormField'.
+      await tester.enterText(find.widgetWithText(TextFormField, 'First Name *'), 'John');
+                                                 ^^^^^^^^^^^^^
+  test/full_flow_test.dart:29:48: Error: Undefined name 'TextFormField'.
+      await tester.enterText(find.widgetWithText(TextFormField, 'Last Name *'), 'Doe');
+                                                 ^^^^^^^^^^^^^
+  test/full_flow_test.dart:42:37: Error: Undefined name 'Icons'.
+      final settingsBtn = find.byIcon(Icons.settings);
+                                      ^^^^^
+  test/full_flow_test.dart:48:34: Error: Undefined name 'Icons'.
+      await tester.tap(find.byIcon(Icons.add));
+                                   ^^^^^
+  test/full_flow_test.dart:51:48: Error: Undefined name 'TextFormField'.
+      await tester.enterText(find.widgetWithText(TextFormField, 'Product Name'), 'Personal Loan');
+                                                 ^^^^^^^^^^^^^
+  test/full_flow_test.dart:52:48: Error: Undefined name 'TextFormField'.
+      await tester.enterText(find.widgetWithText(TextFormField, 'Interest Rate (%)'), '10');
+                                                 ^^^^^^^^^^^^^
+  test/full_flow_test.dart:53:48: Error: Undefined name 'TextFormField'.
+      await tester.enterText(find.widgetWithText(TextFormField, 'Duration (Days)'), '30');
+                                                 ^^^^^^^^^^^^^
+  test/full_flow_test.dart:70:34: Error: Undefined name 'DropdownButtonFormField'.
+      await tester.tap(find.byType(DropdownButtonFormField<Customer>));
+                                   ^^^^^^^^^^^^^^^^^^^^^^^
+  test/full_flow_test.dart:76:34: Error: Undefined name 'DropdownButtonFormField'.
+      await tester.tap(find.byType(DropdownButtonFormField<LoanProduct>));
+                                   ^^^^^^^^^^^^^^^^^^^^^^^
+  test/full_flow_test.dart:81:48: Error: Undefined name 'TextFormField'.
+      await tester.enterText(find.widgetWithText(TextFormField, 'Loan Amount (PHP)'), '1000');
+                                                 ^^^^^^^^^^^^^
+  test/full_flow_test.dart:103:34: Error: Undefined name 'Icons'.
+      await tester.tap(find.byIcon(Icons.payment));
+                                   ^^^^^
+  test/full_flow_test.dart:105:40: Error: Undefined name 'TextField'.
+      await tester.enterText(find.byType(TextField), '100');
+                                         ^^^^^^^^^
+  test/full_flow_test.dart:133:29: Error: Method not found: 'Container'.
+      await tester.pumpWidget(Container());
+                              ^^^^^^^^^
+  .
+00:00 +0 -1: Some tests failed.
