@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'database/schema.dart';
-import 'features/customer/customer_list_screen.dart';
+import 'features/member/member_list_screen.dart';
 import 'features/loan/loan_list_screen.dart';
 import 'features/reports/reports_dashboard_screen.dart';
+import 'features/coop_center/coop_center_screen.dart';
 
 Future<void> main() async {
   await dotenv.load(fileName: '.env');
@@ -50,11 +51,22 @@ class HomePage extends StatelessWidget {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const CustomerListScreen()),
+                  MaterialPageRoute(builder: (context) => const MemberListScreen()),
                 );
               },
               icon: const Icon(Icons.people),
-              label: const Text('Manage Customers'),
+              label: const Text('Manage Members'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                   MaterialPageRoute(builder: (context) => const CoopCenterScreen()),
+                );
+              },
+              icon: const Icon(Icons.business_center),
+              label: const Text('Coop Center'),
             ),
             const SizedBox(height: 20),
             ElevatedButton.icon(

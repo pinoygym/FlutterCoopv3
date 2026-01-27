@@ -18,17 +18,18 @@ void main() {
         child: const LoanManagementApp(),
       ),
     );
+    await tester.pumpAndSettle();
 
-    // 1. Add Customer
-    await tester.tap(find.text('Manage Customers'));
+    // 1. Add Member
+    print('DEBUG: Step 1 - Add Member');
+    await tester.tap(find.text('Manage Members'));
     await tester.pumpAndSettle();
     
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'First Name *'), 'John');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Last Name *'), 'Doe');
-    await tester.tap(find.text('Save Customer'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Full Name *'), 'John Doe');
+    await tester.tap(find.text('Save Member'));
     await tester.pumpAndSettle();
 
     expect(find.text('John Doe'), findsOneWidget);
@@ -36,13 +37,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // 2. Add Loan Product
+    print('DEBUG: Step 2 - Add Loan Product');
     await tester.tap(find.text('Manage Loans'));
     await tester.pumpAndSettle();
 
     // Try finding the gear icon
-    final settingsBtn = find.byIcon(Icons.settings);
-    // Alternatively look for tooltip
-    // final settingsBtn = find.byTooltip('Loan Products'); 
+    print('DEBUG: Finding Settings Button');
+    final settingsBtn = find.byTooltip('Loan Products'); 
     await tester.tap(settingsBtn);
     await tester.pumpAndSettle();
 
@@ -64,17 +65,25 @@ void main() {
     await tester.pumpAndSettle();
 
     // 3. Create Loan
+    print('DEBUG: Entering New Loan Screen');
     await tester.tap(find.text('New Loan'));
     await tester.pumpAndSettle();
+    
+    print('DEBUG: Waiting for StreamBuilder');
+    await tester.pump(const Duration(seconds: 1)); 
+    await tester.pumpAndSettle();
 
-    // Select Customer
-    await tester.tap(find.byType(DropdownButtonFormField<Customer>));
+    // Select Member
+    print('DEBUG: Tapping Select Member Dropdown');
+    await tester.tap(find.widgetWithText(DropdownButtonFormField, 'Select Member'));
+    print('DEBUG: Selecting John Doe');
     await tester.pumpAndSettle();
     await tester.tap(find.text('John Doe').last);
     await tester.pumpAndSettle();
 
     // Select Product
-    await tester.tap(find.byType(DropdownButtonFormField<LoanProduct>));
+    print('DEBUG: Tapping Select Loan Type Dropdown');
+    await tester.tap(find.widgetWithText(DropdownButtonFormField, 'Select Loan Type'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Personal Loan (10.0%)').last);
     await tester.pumpAndSettle();

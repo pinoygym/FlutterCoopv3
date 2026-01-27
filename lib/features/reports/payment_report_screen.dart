@@ -14,7 +14,7 @@ class PaymentReportScreen extends StatelessWidget {
     // Simple query: Get all payments joined with Loan and Customer
     final query = database.select(database.payments).join([
       drift.innerJoin(database.loans, database.loans.id.equalsExp(database.payments.loanId)),
-      drift.innerJoin(database.customers, database.customers.id.equalsExp(database.loans.customerId)),
+      drift.innerJoin(database.members, database.members.id.equalsExp(database.loans.memberId)),
     ]);
 
     return Scaffold(
@@ -52,11 +52,11 @@ class PaymentReportScreen extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final row = rows[index];
                     final payment = row.readTable(database.payments);
-                    final customer = row.readTable(database.customers);
+                    final member = row.readTable(database.members);
 
                     return ListTile(
                       title: Text('PHP ${payment.amount}'),
-                      subtitle: Text('${customer.firstName} ${customer.lastName} - ${DateFormat('yyyy-MM-dd HH:mm').format(payment.date)}'),
+                      subtitle: Text('${member.name} - ${DateFormat('yyyy-MM-dd HH:mm').format(payment.date)}'),
                     );
                   },
                 ),

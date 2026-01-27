@@ -10,19 +10,18 @@ void main() {
     app.main();
     await tester.pumpAndSettle();
 
-    // 1. Create a Customer
-    await tester.tap(find.text('Manage Customers'));
+    // 1. Create a Member
+    await tester.tap(find.text('Manage Members'));
     await tester.pumpAndSettle();
     
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'First Name *'), 'John');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Last Name *'), 'Doe');
-    await tester.tap(find.text('Save Customer'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Full Name *'), 'John Doe');
+    await tester.tap(find.text('Save Member'));
     await tester.pumpAndSettle();
 
-    // Verify Customer Added
+    // Verify Member Added
     expect(find.text('John Doe'), findsOneWidget);
     await tester.pageBack(); // Back to Home
     await tester.pumpAndSettle();
@@ -64,13 +63,13 @@ void main() {
     await tester.tap(find.text('New Loan'));
     await tester.pumpAndSettle();
 
-    // Select Customer (Dropdowns are tricky in tests, simplified flow)
-    await tester.tap(find.byType(DropdownButtonFormField<dynamic>).first); // Customer dropdown
+    // Select Member
+    await tester.tap(find.widgetWithText(DropdownButtonFormField, 'Select Member'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('John Doe').last); // Select item
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButtonFormField<dynamic>).last); // Product dropdown
+    await tester.tap(find.widgetWithText(DropdownButtonFormField, 'Select Loan Type'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Personal Loan (10.0%)').last);
     await tester.pumpAndSettle();
@@ -94,9 +93,11 @@ void main() {
     await tester.tap(find.text('Disburse'));
     await tester.pumpAndSettle();
     
-    // Status should be ACTIVE now? The UI updates?
-    // We would need to match Text('Status: ACTIVE') or similar
-    // The Detail screen header says "Status: ${loan.status}"
+    // Status should be ACTIVE now
+    await tester.pageBack(); // Back to list
+    await tester.pumpAndSettle();
+    
+    expect(find.text('PHP 1000.0 - ACTIVE'), findsOneWidget);
 
     // 6. Make Payment
     await tester.tap(find.byIcon(Icons.payment));

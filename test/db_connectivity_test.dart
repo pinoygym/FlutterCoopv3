@@ -13,20 +13,19 @@ void main() async {
   test('Neon DB Connection Verification', () async {
     final db = AppDatabase();
     
-    // Create dummy customer
-    final id = await db.into(db.customers).insert(
-      CustomersCompanion(
-        firstName: const Value('TestUser'),
-        lastName: const Value('Neon'),
+    // Create dummy member
+    final id = await db.into(db.members).insert(
+      MembersCompanion(
+        name: const Value('TestUser'),
         email: const Value('test@neon.db'),
       ),
     );
     
     // Verify insertion
-    final result = await (db.select(db.customers)..where((tbl) => tbl.id.equals(id))).getSingle();
+    final result = await (db.select(db.members)..where((tbl) => tbl.id.equals(id))).getSingle();
     
-    expect(result.firstName, 'TestUser');
-    print('Successfully connected to Neon DB and verified data persistence (Customer ID: $id)');
+    expect(result.name, 'TestUser');
+    print('Successfully connected to Neon DB and verified data persistence (Member ID: $id)');
     
     await db.close();
   }, timeout: const Timeout(Duration(seconds: 120)));

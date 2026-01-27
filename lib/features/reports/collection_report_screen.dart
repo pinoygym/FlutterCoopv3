@@ -12,7 +12,7 @@ class CollectionReportScreen extends StatelessWidget {
 
     // Query active loans for collection
     final query = (database.select(database.loans)..where((t) => t.status.equals('ACTIVE'))).join([
-      drift.innerJoin(database.customers, database.customers.id.equalsExp(database.loans.customerId)),
+      drift.innerJoin(database.members, database.members.id.equalsExp(database.loans.memberId)),
     ]);
 
     return Scaffold(
@@ -30,12 +30,12 @@ class CollectionReportScreen extends StatelessWidget {
             itemBuilder: (context, index) {
               final row = rows[index];
               final loan = row.readTable(database.loans);
-              final customer = row.readTable(database.customers);
+              final member = row.readTable(database.members);
 
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: ListTile(
-                  title: Text('${customer.firstName} ${customer.lastName}'),
+                  title: Text('${member.name}'),
                   subtitle: Text('Due: PHP ${loan.amount}'), // Ideally show balance, not total amount
                   trailing: const Icon(Icons.check_circle_outline),
                 ),

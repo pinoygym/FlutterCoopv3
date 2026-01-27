@@ -40,11 +40,11 @@ class LoanListScreen extends StatelessWidget {
         icon: const Icon(Icons.add),
       ),
       body: StreamBuilder<List<drift.TypedResult>>( // Using custom query/join might be needed
-        // Simple select for now, ideally we join with Customer
+        // Simple select for now, ideally we join with Member
         stream: (database.select(database.loans)
           ..orderBy([(t) => drift.OrderingTerm(expression: t.createdAt, mode: drift.OrderingMode.desc)]))
           .join([
-            drift.innerJoin(database.customers, database.customers.id.equalsExp(database.loans.customerId))
+            drift.innerJoin(database.members, database.members.id.equalsExp(database.loans.memberId))
           ])
           .watch(),
         builder: (context, snapshot) {
@@ -66,12 +66,12 @@ class LoanListScreen extends StatelessWidget {
             itemBuilder: (context, index) {
               final row = rows[index];
               final loan = row.readTable(database.loans);
-              final customer = row.readTable(database.customers);
+              final member = row.readTable(database.members);
 
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: ListTile(
-                  title: Text('${customer.firstName} ${customer.lastName}'),
+                  title: Text(member.name),
                   subtitle: Text('PHP ${loan.amount} - ${loan.status}'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {

@@ -66,9 +66,9 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
   Widget build(BuildContext context) {
     final database = Provider.of<AppDatabase>(context);
 
-    // JOIN loan with customer and product
+    // JOIN loan with member and product
     final query = (database.select(database.loans)..where((t) => t.id.equals(widget.loanId))).join([
-      drift.innerJoin(database.customers, database.customers.id.equalsExp(database.loans.customerId)),
+      drift.innerJoin(database.members, database.members.id.equalsExp(database.loans.memberId)),
       drift.innerJoin(database.loanProducts, database.loanProducts.id.equalsExp(database.loans.productId)),
     ]);
 
@@ -82,7 +82,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
 
           final row = snapshot.data!.first;
           final loan = row.readTable(database.loans);
-          final customer = row.readTable(database.customers);
+          final member = row.readTable(database.members);
           final product = row.readTable(database.loanProducts);
 
           return Padding(
@@ -93,7 +93,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                 // Header Card
                 Card(
                   child: ListTile(
-                    title: Text('${customer.firstName} ${customer.lastName}', style: Theme.of(context).textTheme.headlineSmall),
+                    title: Text(member.name, style: Theme.of(context).textTheme.headlineSmall),
                     subtitle: Text('Product: ${product.name}\nStatus: ${loan.status}'),
                     trailing: Text('PHP ${loan.amount}', style: Theme.of(context).textTheme.titleLarge),
                   ),

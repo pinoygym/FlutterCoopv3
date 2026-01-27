@@ -15,7 +15,7 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
   
-  Customer? _selectedCustomer;
+  Member? _selectedMember;
   LoanProduct? _selectedProduct;
 
   // Simple preview calculation
@@ -46,7 +46,7 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
   }
 
   Future<void> _createLoan() async {
-    if (_formKey.currentState!.validate() && _selectedCustomer != null && _selectedProduct != null) {
+    if (_formKey.currentState!.validate() && _selectedMember != null && _selectedProduct != null) {
       final database = Provider.of<AppDatabase>(context, listen: false);
       final amount = double.parse(_amountController.text);
       
@@ -55,7 +55,7 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
           // 1. Create Loan
           await database.into(database.loans).insert(
             LoansCompanion(
-              customerId: drift.Value(_selectedCustomer!.id),
+              memberId: drift.Value(_selectedMember!.id),
               productId: drift.Value(_selectedProduct!.id),
               amount: drift.Value(amount),
               status: const drift.Value('PENDING'),
@@ -92,19 +92,19 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
           key: _formKey,
           child: ListView(
             children: [
-              // Customer Selection
-              StreamBuilder<List<Customer>>(
-                stream: database.select(database.customers).watch(),
+              // Member Selection
+              StreamBuilder<List<Member>>(
+                stream: database.select(database.members).watch(),
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) return const CircularProgressIndicator();
-                  return DropdownButtonFormField<Customer>(
-                    decoration: const InputDecoration(labelText: 'Select Customer', border: OutlineInputBorder()),
-                    initialValue: _selectedCustomer,
+                  return DropdownButtonFormField<Member>(
+                    decoration: const InputDecoration(labelText: 'Select Member', border: OutlineInputBorder()),
+                    initialValue: _selectedMember,
                     items: snapshot.data!.map((c) => DropdownMenuItem(
                       value: c,
-                      child: Text('${c.firstName} ${c.lastName}'),
+                      child: Text(c.name),
                     )).toList(),
-                    onChanged: (v) => setState(() => _selectedCustomer = v),
+                    onChanged: (v) => setState(() => _selectedMember = v),
                   );
                 },
               ),
