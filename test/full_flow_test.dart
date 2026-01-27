@@ -11,6 +11,12 @@ void main() {
     // Use in-memory database for testing
     final db = AppDatabase(NativeDatabase.memory());
     
+    // Set a large enough surface size
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    
     // Pump app with injected DB
     await tester.pumpWidget(
       Provider<AppDatabase>.value(
@@ -75,7 +81,7 @@ void main() {
 
     // Select Member
     print('DEBUG: Tapping Select Member Dropdown');
-    await tester.tap(find.widgetWithText(DropdownButtonFormField, 'Select Member'));
+    await tester.tap(find.text('Select Member'));
     print('DEBUG: Selecting John Doe');
     await tester.pumpAndSettle();
     await tester.tap(find.text('John Doe').last);
@@ -83,7 +89,7 @@ void main() {
 
     // Select Product
     print('DEBUG: Tapping Select Loan Type Dropdown');
-    await tester.tap(find.widgetWithText(DropdownButtonFormField, 'Select Loan Type'));
+    await tester.tap(find.text('Select Loan Type'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Personal Loan (10.0%)').last);
     await tester.pumpAndSettle();
