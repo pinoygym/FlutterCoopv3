@@ -850,6 +850,17 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<String> dueDate = GeneratedColumn<String>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _leaderIdMeta = const VerificationMeta(
     'leaderId',
   );
@@ -883,6 +894,7 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
     description,
     status,
     progress,
+    dueDate,
     leaderId,
     createdAt,
   ];
@@ -932,6 +944,12 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
         progress.isAcceptableOrUnknown(data['progress']!, _progressMeta),
       );
     }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
     if (data.containsKey('leader_id')) {
       context.handle(
         _leaderIdMeta,
@@ -975,6 +993,10 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
         DriftSqlType.double,
         data['${effectivePrefix}progress'],
       )!,
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_date'],
+      ),
       leaderId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}leader_id'],
@@ -998,6 +1020,7 @@ class Project extends DataClass implements Insertable<Project> {
   final String description;
   final String status;
   final double progress;
+  final String? dueDate;
   final int leaderId;
   final DateTime createdAt;
   const Project({
@@ -1006,6 +1029,7 @@ class Project extends DataClass implements Insertable<Project> {
     required this.description,
     required this.status,
     required this.progress,
+    this.dueDate,
     required this.leaderId,
     required this.createdAt,
   });
@@ -1017,6 +1041,9 @@ class Project extends DataClass implements Insertable<Project> {
     map['description'] = Variable<String>(description);
     map['status'] = Variable<String>(status);
     map['progress'] = Variable<double>(progress);
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<String>(dueDate);
+    }
     map['leader_id'] = Variable<int>(leaderId);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -1029,6 +1056,9 @@ class Project extends DataClass implements Insertable<Project> {
       description: Value(description),
       status: Value(status),
       progress: Value(progress),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
       leaderId: Value(leaderId),
       createdAt: Value(createdAt),
     );
@@ -1045,6 +1075,7 @@ class Project extends DataClass implements Insertable<Project> {
       description: serializer.fromJson<String>(json['description']),
       status: serializer.fromJson<String>(json['status']),
       progress: serializer.fromJson<double>(json['progress']),
+      dueDate: serializer.fromJson<String?>(json['dueDate']),
       leaderId: serializer.fromJson<int>(json['leaderId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -1058,6 +1089,7 @@ class Project extends DataClass implements Insertable<Project> {
       'description': serializer.toJson<String>(description),
       'status': serializer.toJson<String>(status),
       'progress': serializer.toJson<double>(progress),
+      'dueDate': serializer.toJson<String?>(dueDate),
       'leaderId': serializer.toJson<int>(leaderId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -1069,6 +1101,7 @@ class Project extends DataClass implements Insertable<Project> {
     String? description,
     String? status,
     double? progress,
+    Value<String?> dueDate = const Value.absent(),
     int? leaderId,
     DateTime? createdAt,
   }) => Project(
@@ -1077,6 +1110,7 @@ class Project extends DataClass implements Insertable<Project> {
     description: description ?? this.description,
     status: status ?? this.status,
     progress: progress ?? this.progress,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
     leaderId: leaderId ?? this.leaderId,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -1089,6 +1123,7 @@ class Project extends DataClass implements Insertable<Project> {
           : this.description,
       status: data.status.present ? data.status.value : this.status,
       progress: data.progress.present ? data.progress.value : this.progress,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
       leaderId: data.leaderId.present ? data.leaderId.value : this.leaderId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -1102,6 +1137,7 @@ class Project extends DataClass implements Insertable<Project> {
           ..write('description: $description, ')
           ..write('status: $status, ')
           ..write('progress: $progress, ')
+          ..write('dueDate: $dueDate, ')
           ..write('leaderId: $leaderId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1115,6 +1151,7 @@ class Project extends DataClass implements Insertable<Project> {
     description,
     status,
     progress,
+    dueDate,
     leaderId,
     createdAt,
   );
@@ -1127,6 +1164,7 @@ class Project extends DataClass implements Insertable<Project> {
           other.description == this.description &&
           other.status == this.status &&
           other.progress == this.progress &&
+          other.dueDate == this.dueDate &&
           other.leaderId == this.leaderId &&
           other.createdAt == this.createdAt);
 }
@@ -1137,6 +1175,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
   final Value<String> description;
   final Value<String> status;
   final Value<double> progress;
+  final Value<String?> dueDate;
   final Value<int> leaderId;
   final Value<DateTime> createdAt;
   const ProjectsCompanion({
@@ -1145,6 +1184,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     this.description = const Value.absent(),
     this.status = const Value.absent(),
     this.progress = const Value.absent(),
+    this.dueDate = const Value.absent(),
     this.leaderId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -1154,6 +1194,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     required String description,
     this.status = const Value.absent(),
     this.progress = const Value.absent(),
+    this.dueDate = const Value.absent(),
     required int leaderId,
     this.createdAt = const Value.absent(),
   }) : title = Value(title),
@@ -1165,6 +1206,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Expression<String>? description,
     Expression<String>? status,
     Expression<double>? progress,
+    Expression<String>? dueDate,
     Expression<int>? leaderId,
     Expression<DateTime>? createdAt,
   }) {
@@ -1174,6 +1216,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
       if (description != null) 'description': description,
       if (status != null) 'status': status,
       if (progress != null) 'progress': progress,
+      if (dueDate != null) 'due_date': dueDate,
       if (leaderId != null) 'leader_id': leaderId,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -1185,6 +1228,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Value<String>? description,
     Value<String>? status,
     Value<double>? progress,
+    Value<String?>? dueDate,
     Value<int>? leaderId,
     Value<DateTime>? createdAt,
   }) {
@@ -1194,6 +1238,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
       description: description ?? this.description,
       status: status ?? this.status,
       progress: progress ?? this.progress,
+      dueDate: dueDate ?? this.dueDate,
       leaderId: leaderId ?? this.leaderId,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -1217,6 +1262,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     if (progress.present) {
       map['progress'] = Variable<double>(progress.value);
     }
+    if (dueDate.present) {
+      map['due_date'] = Variable<String>(dueDate.value);
+    }
     if (leaderId.present) {
       map['leader_id'] = Variable<int>(leaderId.value);
     }
@@ -1234,6 +1282,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
           ..write('description: $description, ')
           ..write('status: $status, ')
           ..write('progress: $progress, ')
+          ..write('dueDate: $dueDate, ')
           ..write('leaderId: $leaderId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -4186,6 +4235,7 @@ typedef $$ProjectsTableCreateCompanionBuilder =
       required String description,
       Value<String> status,
       Value<double> progress,
+      Value<String?> dueDate,
       required int leaderId,
       Value<DateTime> createdAt,
     });
@@ -4196,6 +4246,7 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
       Value<String> description,
       Value<String> status,
       Value<double> progress,
+      Value<String?> dueDate,
       Value<int> leaderId,
       Value<DateTime> createdAt,
     });
@@ -4290,6 +4341,11 @@ class $$ProjectsTableFilterComposer
 
   ColumnFilters<double> get progress => $composableBuilder(
     column: $table.progress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4406,6 +4462,11 @@ class $$ProjectsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4460,6 +4521,9 @@ class $$ProjectsTableAnnotationComposer
 
   GeneratedColumn<double> get progress =>
       $composableBuilder(column: $table.progress, builder: (column) => column);
+
+  GeneratedColumn<String> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4575,6 +4639,7 @@ class $$ProjectsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<double> progress = const Value.absent(),
+                Value<String?> dueDate = const Value.absent(),
                 Value<int> leaderId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ProjectsCompanion(
@@ -4583,6 +4648,7 @@ class $$ProjectsTableTableManager
                 description: description,
                 status: status,
                 progress: progress,
+                dueDate: dueDate,
                 leaderId: leaderId,
                 createdAt: createdAt,
               ),
@@ -4593,6 +4659,7 @@ class $$ProjectsTableTableManager
                 required String description,
                 Value<String> status = const Value.absent(),
                 Value<double> progress = const Value.absent(),
+                Value<String?> dueDate = const Value.absent(),
                 required int leaderId,
                 Value<DateTime> createdAt = const Value.absent(),
               }) => ProjectsCompanion.insert(
@@ -4601,6 +4668,7 @@ class $$ProjectsTableTableManager
                 description: description,
                 status: status,
                 progress: progress,
+                dueDate: dueDate,
                 leaderId: leaderId,
                 createdAt: createdAt,
               ),

@@ -115,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 6. Pay
-    await tester.tap(find.byIcon(Icons.payment));
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '100');
     await tester.tap(find.text('Pay'));
@@ -126,11 +126,14 @@ void main() {
 
     expect(find.textContaining('100.0'), findsOneWidget);
 
+    // Navigate back to Dashboard (from Details -> List -> Dashboard)
+    Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+    await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
     await tester.pumpAndSettle();
 
     // 7. Verify Reports
-    await tester.tap(find.byIcon(Icons.bar_chart));
+    await tester.tap(find.textContaining('Reports'));
     await tester.pumpAndSettle();
     
     // Explicitly wait to ensure no transition timers

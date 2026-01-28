@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_postgres/drift_postgres.dart';
 import 'package:postgres/postgres.dart';
@@ -113,11 +115,33 @@ class AppDatabase extends _$AppDatabase {
       throw Exception('DATABASE_URL not found in .env');
     }
     final uri = Uri.parse(rawUrl);
-    final host = uri.host;
+    String host = uri.host;
     final port = uri.hasPort ? uri.port : 5432;
     final database = uri.pathSegments.isNotEmpty ? uri.pathSegments[0] : '';
     final username = uri.userInfo.split(':').first;
     final password = uri.userInfo.contains(':') ? uri.userInfo.split(':')[1] : '';
+
+    // Fix for Android Emulator accessing localhost
+    if (!kIsWeb && Platform.isAndroid && host == 'localhost') {
+      print('Detected Android Emulator: Switching localhost to 10.0.2.2');
+      host = '10.0.2.2';
+    }
+
+    print('Connecting to Postgres: $host:$port/$database (User: $username)');
+
+    if (kIsWeb) {
+      return PgDatabase(
+        endpoint: Endpoint(
+          host: host,
+          port: port,
+          database: database,
+          username: username,
+          password: password,
+        ),
+        settings: const ConnectionSettings(sslMode: SslMode.disable),
+      );
+    }
+
     return PgDatabase(
       endpoint: Endpoint(
         host: host,

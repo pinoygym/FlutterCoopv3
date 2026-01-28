@@ -17,8 +17,13 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
   
   Future<void> _updateStatus(String newStatus) async {
     final database = Provider.of<AppDatabase>(context, listen: false);
+    final companion = LoansCompanion(
+      status: drift.Value(newStatus),
+      disbursedDate: newStatus == 'ACTIVE' ? drift.Value(DateTime.now()) : const drift.Value.absent(),
+      dueDate: newStatus == 'ACTIVE' ? drift.Value(DateTime.now().add(const Duration(days: 30))) : const drift.Value.absent(),
+    );
     await (database.update(database.loans)..where((t) => t.id.equals(widget.loanId)))
-      .write(LoansCompanion(status: drift.Value(newStatus)));
+      .write(companion);
   }
 
   Future<void> _recordPayment(double amount) async {

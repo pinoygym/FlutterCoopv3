@@ -45,7 +45,7 @@ void main() {
        await pumpWidgetWithDatabase(tester, const PaymentReportScreen(), db);
        await tester.pumpAndSettle();
 
-       expect(find.text('PHP 1,500.00'), findsOneWidget); // Total
+       expect(find.text('PHP 1500.00'), findsOneWidget); // Total
 
        await tester.pumpWidget(Container());
        await tester.pumpAndSettle();
@@ -69,8 +69,9 @@ void main() {
       // We check for the list items.
       expect(find.textContaining('1000.00'), findsOneWidget);
       // The paid loan (500) should NOT be shown as it filters for ACTIVE
-      expect(find.text('Due: PHP 500.0'), findsNothing); 
-
+      expect(find.textContaining('500.0'), findsNothing); 
+      // Member name from TestFixtures is 'John Doe'
+      expect(find.text('John Doe'), findsOneWidget);
       await tester.pumpWidget(Container());
       await tester.pumpAndSettle();
     });

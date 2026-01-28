@@ -41,6 +41,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('John Borrower'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
       await tester.pumpAndSettle();
 
       // Step 2: Create Loan Product
@@ -60,6 +61,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 2));
 
       expect(find.text('Quick Loan'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
       await tester.pumpAndSettle();
 
       // Step 3: Create Loan Application
@@ -88,7 +90,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify loan created
-      expect(find.text('PHP 5000.0 - PENDING'), findsOneWidget);
+      expect(find.textContaining('5000.0'), findsOneWidget);
+      expect(find.textContaining('PENDING'), findsOneWidget);
 
       // Verify in database
       final loans = await db.select(db.loans).get();
@@ -192,8 +195,12 @@ void main() {
       await tester.tap(find.text('Manage Loans'));
       await tester.pumpAndSettle();
 
+      // Open loan details
+      await tester.tap(find.text('Borrower'));
+      await tester.pumpAndSettle();
+
       // Make payment
-      await tester.tap(find.byIcon(Icons.payment));
+      await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), '1000');

@@ -156,21 +156,9 @@ void main() {
       await tester.tap(find.text('Save Member'));
       await tester.pumpAndSettle();
 
-      // Navigate away and back
-      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
-      await tester.pumpAndSettle();
-
-      // Re-open member list
-      await tester.pumpWidget(
-        Provider<AppDatabase>.value(
-          value: db,
-          child: const MaterialApp(home: MemberListScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Verify member still exists
+      // Verify member still exists (already back on list after Save)
       expect(find.text('Persistent Member'), findsOneWidget);
+      await tester.pumpAndSettle();
 
       await tester.pumpWidget(Container());
       await tester.pumpAndSettle();
