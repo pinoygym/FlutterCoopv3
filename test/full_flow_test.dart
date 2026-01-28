@@ -39,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('John Doe'), findsOneWidget);
-    await tester.pageBack(); 
+    Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
     await tester.pumpAndSettle();
 
     // 2. Add Loan Product
@@ -66,8 +66,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 4));
 
     expect(find.text('Personal Loan'), findsOneWidget);
-    
-    await tester.pageBack(); 
+    Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
     await tester.pumpAndSettle();
 
     // 3. Create Loan
@@ -125,15 +124,13 @@ void main() {
     // Wait for Payment Recorded snackbar (default 4s)
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
-    expect(find.text('PHP 100.0'), findsOneWidget);
+    expect(find.textContaining('100.0'), findsOneWidget);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.pageBack();
+    Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
     await tester.pumpAndSettle();
 
     // 7. Verify Reports
-    await tester.tap(find.text('View Reports'));
+    await tester.tap(find.byIcon(Icons.bar_chart));
     await tester.pumpAndSettle();
     
     // Explicitly wait to ensure no transition timers

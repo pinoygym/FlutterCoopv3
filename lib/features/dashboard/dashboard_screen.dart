@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../member/member_list_screen.dart';
+import '../loan/loan_list_screen.dart';
+import '../coop_center/coop_center_screen.dart';
+import '../reports/reports_dashboard_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -110,14 +114,14 @@ class DashboardScreen extends StatelessWidget {
   Widget _buildMenuGrid(BuildContext context) {
     // Using a list of map data for easier iteration
     final List<Map<String, dynamic>> menuItems = [
-      {'icon': Icons.send, 'label': 'Send', 'color': Colors.blue},
-      {'icon': Icons.download, 'label': 'Cash In', 'color': Colors.blue},
-      {'icon': Icons.swap_horiz, 'label': 'Transfer', 'color': Colors.blue},
+      {'icon': Icons.people, 'label': 'Manage Members', 'screen': const MemberListScreen()},
+      {'icon': Icons.monetization_on, 'label': 'Manage Loans', 'screen': const LoanListScreen()},
+      {'icon': Icons.business_center, 'label': 'Coop Center', 'screen': const CoopCenterScreen()},
+      {'icon': Icons.bar_chart, 'label': 'View Reports', 'screen': const ReportsDashboardScreen()},
       {'icon': Icons.receipt_long, 'label': 'Bills', 'color': Colors.blue},
       {'icon': Icons.savings, 'label': 'GSave', 'color': Colors.blue},
       {'icon': Icons.shield, 'label': 'GInsure', 'color': Colors.blue},
       {'icon': Icons.shopping_bag, 'label': 'GLife', 'color': Colors.blue},
-      {'icon': Icons.card_giftcard, 'label': 'Rewards', 'color': Colors.blue},
       {'icon': Icons.phone_android, 'label': 'Load', 'color': Colors.blue},
       {'icon': Icons.more_horiz, 'label': 'More', 'color': Colors.blue},
     ];
@@ -151,36 +155,47 @@ class DashboardScreen extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 5, // 5 icons per row as per screenshot
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 8,
-          childAspectRatio: 0.85,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 4,
+          childAspectRatio: 0.7, // Taller to fit multiline labels
         ),
         itemCount: menuItems.length,
         itemBuilder: (context, index) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.blue[50],
-                  shape: BoxShape.circle,
+          final item = menuItems[index];
+          return InkWell(
+            onTap: () {
+              if (item.containsKey('screen')) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => item['screen'] as Widget),
+                );
+              }
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.blue[50],
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    item['icon'],
+                    color: const Color(0xFF0052CC), 
+                    size: 22,
+                  ),
                 ),
-                child: Icon(
-                  menuItems[index]['icon'],
-                  color: const Color(0xFF0052CC), 
-                  size: 22,
+                const SizedBox(height: 6),
+                Text(
+                  item['label'],
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w500),
+                  maxLines: 2,
+                  overflow: TextOverflow.visible,
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                menuItems[index]['label'],
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),

@@ -22,13 +22,16 @@ void main() {
     expect(find.textContaining('15,420.50'), findsOneWidget);
 
     // 3. Verify Menu Grid Items
-    expect(find.text('Send'), findsOneWidget);
-    expect(find.text('Cash In'), findsOneWidget);
-    expect(find.text('Transfer'), findsOneWidget);
-    expect(find.text('Bills'), findsOneWidget);
+    expect(find.text('Manage Members'), findsOneWidget);
+    expect(find.text('Manage Loans'), findsOneWidget);
+    expect(find.text('Coop Center'), findsOneWidget);
+    expect(find.text('View Reports'), findsOneWidget);
     
     // 4. Verify Promos
     expect(find.text('Promos for You'), findsOneWidget);
     expect(find.text('CASHBACK BONANZA'), findsOneWidget);
+
+    await tester.pumpWidget(Container());
+    await tester.pumpAndSettle();
   });
 }

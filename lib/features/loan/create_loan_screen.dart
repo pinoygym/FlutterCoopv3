@@ -98,11 +98,12 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) return const CircularProgressIndicator();
                   return DropdownButtonFormField<Member>(
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Select Member', border: OutlineInputBorder()),
                     initialValue: _selectedMember,
                     items: snapshot.data!.map((c) => DropdownMenuItem(
                       value: c,
-                      child: Text(c.name),
+                      child: Text(c.name, overflow: TextOverflow.ellipsis),
                     )).toList(),
                     onChanged: (v) => setState(() => _selectedMember = v),
                   );
@@ -116,11 +117,12 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) return const CircularProgressIndicator();
                   return DropdownButtonFormField<LoanProduct>(
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Select Loan Type', border: OutlineInputBorder()),
                     initialValue: _selectedProduct,
                     items: snapshot.data!.map((p) => DropdownMenuItem(
                       value: p,
-                      child: Text('${p.name} (${p.interestRate}%)'),
+                      child: Text('${p.name} (${p.interestRate}%)', overflow: TextOverflow.ellipsis),
                     )).toList(),
                     onChanged: (v) {
                       setState(() => _selectedProduct = v);
@@ -153,8 +155,9 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Due Date: ${DateFormat('yyyy-MM-dd').format(_schedulePreview[0]['dueDate'])}'),
-                            Text('Amount: PHP ${_schedulePreview[0]['amount'].toStringAsFixed(2)}'),
+                            Flexible(child: Text('Due Date: ${DateFormat('yyyy-MM-dd').format(_schedulePreview[0]['dueDate'])}', overflow: TextOverflow.ellipsis)),
+                            const SizedBox(width: 8),
+                            Flexible(child: Text('Amount: PHP ${_schedulePreview[0]['amount'].toStringAsFixed(2)}', overflow: TextOverflow.ellipsis)),
                           ],
                         ),
                          Text('Interest: PHP ${_schedulePreview[0]['interest'].toStringAsFixed(2)}', style: const TextStyle(color: Colors.grey)),

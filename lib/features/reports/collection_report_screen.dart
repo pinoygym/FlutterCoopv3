@@ -35,8 +35,8 @@ class CollectionReportScreen extends StatelessWidget {
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: ListTile(
-                  title: Text('${member.name}'),
-                  subtitle: Text('Due: PHP ${loan.amount}'), // Ideally show balance, not total amount
+                  title: Text('${member.name}', overflow: TextOverflow.ellipsis),
+                  subtitle: Text('Due: PHP ${loan.amount.toStringAsFixed(2)}', overflow: TextOverflow.ellipsis),
                   trailing: const Icon(Icons.check_circle_outline),
                 ),
               );

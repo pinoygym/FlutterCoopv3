@@ -25,8 +25,8 @@ Future<void> pumpWidgetWithDatabase(
 
 /// Sets up a large screen size for widget tests to avoid overflow
 void setupLargeScreen(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1080, 2400);
-  tester.view.devicePixelRatio = 3.0;
+  tester.view.physicalSize = const Size(1200, 2400); 
+  tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 }
@@ -42,6 +42,8 @@ Future<void> waitForDatabase() async {
 /// Helper to close database and clean up
 Future<void> cleanupDatabase(AppDatabase db) async {
   await db.close();
+  // Allow any pending microtasks/timers related to the DB to finish
+  await Future.delayed(Duration.zero);
 }
 
 /// Extension methods for easier testing

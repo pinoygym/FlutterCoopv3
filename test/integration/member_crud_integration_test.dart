@@ -49,6 +49,9 @@ void main() {
       final members = await db.select(db.members).get();
       expect(members.length, 1);
       expect(members.first.name, 'John Doe');
+      
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should view member in list', (WidgetTester tester) async {
@@ -69,6 +72,9 @@ void main() {
       expect(find.text('Jane Smith'), findsOneWidget);
       expect(find.text('jane@example.com'), findsOneWidget);
       expect(find.text('ACTIVE'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should edit member details', (WidgetTester tester) async {
@@ -105,6 +111,9 @@ void main() {
       // Verify update in database
       final member = await (db.select(db.members)..where((m) => m.id.equals(memberId))).getSingle();
       expect(member.name, 'New Name');
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should handle multiple members', (WidgetTester tester) async {
@@ -123,6 +132,9 @@ void main() {
       expect(find.text('Member 1'), findsOneWidget);
       expect(find.text('Member 2'), findsOneWidget);
       expect(find.text('Member 3'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should persist member data', (WidgetTester tester) async {
@@ -145,7 +157,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Navigate away and back
-      await tester.pageBack();
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
       await tester.pumpAndSettle();
 
       // Re-open member list
@@ -159,6 +171,9 @@ void main() {
 
       // Verify member still exists
       expect(find.text('Persistent Member'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should delete member', (WidgetTester tester) async {
@@ -203,6 +218,9 @@ void main() {
         // But the requirement is "integration test", implying UI interaction.
         // I will implement the test assuming the feature exists or check the file content.
       }
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
   });
 }

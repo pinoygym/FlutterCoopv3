@@ -25,6 +25,9 @@ void main() {
       expect(find.text('Projects'), findsOneWidget);
       expect(find.text('Tasks'), findsOneWidget);
       expect(find.text('Proposals'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display tab icons', (WidgetTester tester) async {
@@ -36,6 +39,9 @@ void main() {
       expect(find.byIcon(Icons.work), findsOneWidget);
       expect(find.byIcon(Icons.check_box), findsOneWidget);
       expect(find.byIcon(Icons.how_to_vote), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should switch to Tasks tab', (WidgetTester tester) async {
@@ -49,6 +55,9 @@ void main() {
 
       // Tasks tab should be selected
       expect(find.text('No tasks found'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should switch to Proposals tab', (WidgetTester tester) async {
@@ -63,6 +72,9 @@ void main() {
       // Proposals tab should be active
       final tabBarView = tester.widget<TabBarView>(find.byType(TabBarView));
       expect(tabBarView, isNotNull);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display app bar with title', (WidgetTester tester) async {
@@ -73,6 +85,9 @@ void main() {
 
       expect(find.text('Coop Center'), findsOneWidget);
       expect(find.byType(AppBar), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should have TabBarView with 3 children', (WidgetTester tester) async {
@@ -83,6 +98,9 @@ void main() {
 
       final tabBarView = tester.widget<TabBarView>(find.byType(TabBarView));
       expect(tabBarView.children.length, 3);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display Projects tab by default', (WidgetTester tester) async {
@@ -94,6 +112,9 @@ void main() {
       // Projects tab should be the default view
       // The ProjectListScreen should be visible
       expect(find.byType(TabBarView), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
   });
 }

@@ -24,8 +24,11 @@ void main() {
       await pumpWidgetWithDatabase(tester, const PaymentReportScreen(), db);
       await tester.pumpAndSettle();
 
-      expect(find.text('Total Collected'), findsOneWidget);
-      expect(find.text('PHP 0.00'), findsOneWidget);
+      expect(find.text('No payments recorded.'), findsOneWidget);
+      expect(find.text('Total Collected'), findsNothing);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('PaymentReportScreen shows payment data', (WidgetTester tester) async {
@@ -43,6 +46,9 @@ void main() {
        await tester.pumpAndSettle();
 
        expect(find.text('PHP 1,500.00'), findsOneWidget); // Total
+
+       await tester.pumpWidget(Container());
+       await tester.pumpAndSettle();
     });
 
     testWidgets('CollectionReportScreen shows correct metrics', (WidgetTester tester) async {
@@ -61,9 +67,12 @@ void main() {
       // Verify metrics present
       // Based on implementation, it lists items, doesn't show a total header yet.
       // We check for the list items.
-      expect(find.text('Due: PHP 1000.0'), findsOneWidget);
+      expect(find.textContaining('1000.00'), findsOneWidget);
       // The paid loan (500) should NOT be shown as it filters for ACTIVE
       expect(find.text('Due: PHP 500.0'), findsNothing); 
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
   });
 }

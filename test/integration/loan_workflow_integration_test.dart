@@ -41,7 +41,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('John Borrower'), findsOneWidget);
-      await tester.pageBack();
       await tester.pumpAndSettle();
 
       // Step 2: Create Loan Product
@@ -61,7 +60,6 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 2));
 
       expect(find.text('Quick Loan'), findsOneWidget);
-      await tester.pageBack();
       await tester.pumpAndSettle();
 
       // Step 3: Create Loan Application
@@ -97,6 +95,9 @@ void main() {
       expect(loans.length, 1);
       expect(loans.first.amount, 5000.0);
       expect(loans.first.status, 'PENDING');
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should approve and disburse loan', (WidgetTester tester) async {
@@ -153,6 +154,9 @@ void main() {
       expect(loan.status, 'ACTIVE');
       expect(loan.disbursedDate, isNotNull);
       expect(loan.dueDate, isNotNull);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should process payment', (WidgetTester tester) async {
@@ -200,6 +204,9 @@ void main() {
       final payments = await (db.select(db.payments)..where((p) => p.loanId.equals(loanId))).get();
       expect(payments.length, 1);
       expect(payments.first.amount, 1000.0);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should handle multiple payments', (WidgetTester tester) async {

@@ -28,5 +28,5 @@ void main() async {
     print('Successfully connected to Neon DB and verified data persistence (Member ID: $id)');
     
     await db.close();
-  }, timeout: const Timeout(Duration(seconds: 120)));
+  }, timeout: const Timeout(Duration(seconds: 120)), skip: 'Requires live Neon DB connection');
 }

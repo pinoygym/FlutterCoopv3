@@ -25,6 +25,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No members yet.'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should render member cards with correct data', (WidgetTester tester) async {
@@ -57,6 +60,9 @@ void main() {
       expect(find.text('Jane Smith'), findsOneWidget);
       expect(find.text('john@example.com'), findsOneWidget);
       expect(find.text('jane@example.com'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display member status chips with correct colors', (WidgetTester tester) async {
@@ -70,6 +76,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('ACTIVE'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should show member profile initials when no image', (WidgetTester tester) async {
@@ -84,6 +93,9 @@ void main() {
 
       // Should show 'J' as initial
       expect(find.text('J'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display floating action button', (WidgetTester tester) async {
@@ -94,6 +106,9 @@ void main() {
 
       expect(find.byType(FloatingActionButton), findsOneWidget);
       expect(find.byIcon(Icons.add), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display multiple members', (WidgetTester tester) async {
@@ -113,6 +128,9 @@ void main() {
       expect(find.text('Member 3'), findsOneWidget);
       expect(find.text('Member 4'), findsOneWidget);
       expect(find.text('Member 5'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display member roles', (WidgetTester tester) async {
@@ -126,6 +144,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('ADMIN'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should handle members without email', (WidgetTester tester) async {
@@ -142,6 +163,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No Email Member'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
   });
 }

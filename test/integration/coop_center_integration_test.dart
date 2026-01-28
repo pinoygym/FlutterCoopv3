@@ -43,6 +43,9 @@ void main() {
       final project = await (db.select(db.projects)..where((p) => p.id.equals(projectId))).getSingle();
       expect(project.title, 'Community Garden');
       expect(project.leaderId, leaderId);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should add tasks to project', (WidgetTester tester) async {
@@ -82,6 +85,9 @@ void main() {
       expect(tasks.length, 2);
       expect(tasks[0].title, 'Task 1');
       expect(tasks[1].title, 'Task 2');
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should assign tasks to members', (WidgetTester tester) async {
@@ -115,6 +121,9 @@ void main() {
       // Verify assignment
       final task = await (db.select(db.tasks)..where((t) => t.id.equals(taskId))).getSingle();
       expect(task.assigneeId, memberId);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should update task status', (WidgetTester tester) async {
@@ -150,6 +159,9 @@ void main() {
 
       task = await (db.select(db.tasks)..where((t) => t.id.equals(taskId))).getSingle();
       expect(task.status, 'DONE');
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should create and manage proposals', (WidgetTester tester) async {
@@ -180,6 +192,9 @@ void main() {
 
       proposal = await (db.select(db.proposals)..where((p) => p.id.equals(proposalId))).getSingle();
       expect(proposal.status, 'APPROVED');
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should track project progress', (WidgetTester tester) async {
@@ -228,6 +243,9 @@ void main() {
       project = await (db.select(db.projects)..where((p) => p.id.equals(projectId))).getSingle();
       expect(project.status, 'COMPLETED');
       expect(project.progress, 100.0);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
   });
 }

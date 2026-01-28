@@ -24,6 +24,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No active loans.'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should render loan cards with member names and amounts', (WidgetTester tester) async {
@@ -52,6 +55,9 @@ void main() {
 
       expect(find.text('John Doe'), findsOneWidget);
       expect(find.text('PHP 5000.0 - PENDING'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display loan status correctly', (WidgetTester tester) async {
@@ -78,6 +84,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('PHP 3000.0 - ACTIVE'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display settings button for loan products', (WidgetTester tester) async {
@@ -88,6 +97,9 @@ void main() {
 
       expect(find.byIcon(Icons.settings), findsOneWidget);
       expect(find.byTooltip('Loan Products'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display new loan button', (WidgetTester tester) async {
@@ -98,6 +110,9 @@ void main() {
 
       expect(find.byType(FloatingActionButton), findsOneWidget);
       expect(find.text('New Loan'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display multiple loans', (WidgetTester tester) async {
@@ -130,6 +145,9 @@ void main() {
       expect(find.text('Member 2'), findsOneWidget);
       expect(find.text('PHP 1000.0 - PENDING'), findsOneWidget);
       expect(find.text('PHP 2000.0 - PENDING'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should display chevron icon for navigation', (WidgetTester tester) async {
@@ -151,6 +169,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
 
     testWidgets('should handle different loan statuses', (WidgetTester tester) async {
@@ -182,6 +203,9 @@ void main() {
       expect(find.textContaining('PENDING'), findsOneWidget);
       expect(find.textContaining('ACTIVE'), findsOneWidget);
       expect(find.textContaining('PAID'), findsOneWidget);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpAndSettle();
     });
   });
 }
