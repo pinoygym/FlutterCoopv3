@@ -127,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
         password: password,
       ),
       settings: ConnectionSettings(
-        sslMode: SslMode.require,
+        sslMode: (host == 'localhost' || host == '10.0.2.2') ? SslMode.disable : SslMode.require,
       ),
     );
   }

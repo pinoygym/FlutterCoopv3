@@ -6,6 +6,7 @@ import 'features/member/member_list_screen.dart';
 import 'features/loan/loan_list_screen.dart';
 import 'features/reports/reports_dashboard_screen.dart';
 import 'features/coop_center/coop_center_screen.dart';
+import 'features/dashboard/dashboard_screen.dart';
 
 Future<void> main() async {
   await dotenv.load(fileName: '.env');
@@ -29,7 +30,7 @@ class LoanManagementApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueAccent),
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: const DashboardScreen(),
     );
   }
 }
@@ -43,53 +44,96 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Loan Management'),
       ),
-      body: Center(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Theme.of(context).colorScheme.primaryContainer,
+              Theme.of(context).colorScheme.surface,
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(bottom: 24.0),
+                child: Text(
+                  'Welcome back,',
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Expanded(
+                child: GridView.count(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 16,
+                  children: [
+                    _DashboardCard(
+                      title: 'Members',
+                      icon: Icons.people,
+                      color: Colors.blue,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberListScreen())),
+                    ),
+                    _DashboardCard(
+                      title: 'Coop Center',
+                      icon: Icons.business_center,
+                      color: Colors.orange,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoopCenterScreen())),
+                    ),
+                    _DashboardCard(
+                      title: 'Loans',
+                      icon: Icons.monetization_on,
+                      color: Colors.green,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoanListScreen())),
+                    ),
+                    _DashboardCard(
+                      title: 'Reports',
+                      icon: Icons.bar_chart,
+                      color: Colors.purple,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsDashboardScreen())),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _DashboardCard({required this.title, required this.icon, required this.color, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const MemberListScreen()),
-                );
-              },
-              icon: const Icon(Icons.people),
-              label: const Text('Manage Members'),
+            CircleAvatar(
+              radius: 30,
+              backgroundColor: color.withOpacity(0.1),
+              child: Icon(icon, size: 30, color: color),
             ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                   MaterialPageRoute(builder: (context) => const CoopCenterScreen()),
-                );
-              },
-              icon: const Icon(Icons.business_center),
-              label: const Text('Coop Center'),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const LoanListScreen()),
-                );
-              },
-              icon: const Icon(Icons.monetization_on),
-              label: const Text('Manage Loans'),
-            ),
-             const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const ReportsDashboardScreen()),
-                );
-              },
-              icon: const Icon(Icons.bar_chart),
-              label: const Text('View Reports'),
-            ),
+            const SizedBox(height: 16),
+            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           ],
         ),
       ),

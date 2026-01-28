@@ -46,14 +46,8 @@ class _MemberListScreenState extends State<MemberListScreen> {
             itemCount: members.length,
             itemBuilder: (context, index) {
               final member = members[index];
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundImage: member.profileImage != null ? NetworkImage(member.profileImage!) : null,
-                  child: member.profileImage == null ? Text(member.name[0]) : null,
-                ),
-                title: Text(member.name),
-                subtitle: Text('${member.role} • ${member.status}'),
-                trailing: Text(member.email ?? ''),
+              return _MemberCard(
+                member: member,
                 onTap: () {
                   Navigator.push(
                     context,
@@ -73,9 +67,9 @@ class _MemberListScreenState extends State<MemberListScreen> {
                     ),
                   );
                   
-                  if (confirm == true) {
+                  if (confirm == true && context.mounted) {
                     await database.delete(database.members).delete(member);
-                     if (context.mounted) {
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Member deleted')));
                     }
                   }
@@ -84,6 +78,84 @@ class _MemberListScreenState extends State<MemberListScreen> {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class _MemberCard extends StatelessWidget {
+  final Member member;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  const _MemberCard({required this.member, required this.onTap, required this.onLongPress});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      elevation: 2,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: CircleAvatar(
+          radius: 25,
+          backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+          backgroundImage: member.profileImage != null ? NetworkImage(member.profileImage!) : null,
+          child: member.profileImage == null
+              ? Text(
+                  member.name[0].toUpperCase(),
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
+                )
+              : null,
+        ),
+        title: Text(member.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                _StatusChip(status: member.status),
+                const SizedBox(width: 8),
+                Text(member.role, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+            if (member.email != null) ...[
+              const SizedBox(height: 4),
+              Text(member.email!, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ],
+        ),
+        onTap: onTap,
+        onLongPress: onLongPress,
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final String status;
+  const _StatusChip({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    Color color;
+    switch (status) {
+      case 'ACTIVE': color = Colors.green; break;
+      case 'INACTIVE': color = Colors.grey; break;
+      case 'PENDING': color = Colors.orange; break;
+      default: color = Colors.blue;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.5)),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
       ),
     );
   }
