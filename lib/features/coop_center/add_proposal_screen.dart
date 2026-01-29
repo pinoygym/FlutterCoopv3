@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../../database/supabase_service.dart';
 
 class AddProposalScreen extends StatefulWidget {
-  const AddProposalScreen({super.key});
+  final Map<String, dynamic>? proposal;
+  const AddProposalScreen({super.key, this.proposal});
 
   @override
   State<AddProposalScreen> createState() => _AddProposalScreenState();
@@ -14,14 +15,30 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
   final _descController = TextEditingController();
   Map<String, dynamic>? _author;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.proposal != null) {
+      _titleController.text = widget.proposal!['title'] ?? '';
+      _descController.text = widget.proposal!['description'] ?? '';
+    }
+  }
+
   Future<void> _save() async {
     if (_formKey.currentState!.validate() && _author != null) {
       try {
-        await SupabaseService.createProposal({
+        final data = {
           'title': _titleController.text,
           'description': _descController.text,
           'author_id': _author!['id'],
-        });
+        };
+
+        if (widget.proposal != null) {
+          await SupabaseService.updateProposal(widget.proposal!['id'], data);
+        } else {
+          await SupabaseService.createProposal(data);
+        }
+
         if (mounted) {
           Navigator.pop(context);
         }
@@ -38,7 +55,9 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New Proposal')),
+      appBar: AppBar(
+        title: Text(widget.proposal != null ? 'Edit Proposal' : 'New Proposal'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -70,9 +89,21 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
                   if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
                   }
+
+                  final members = snapshot.data!;
+
+                  if (widget.proposal != null && _author == null) {
+                    final authorId = widget.proposal!['author_id'];
+                    try {
+                      _author = members.firstWhere((m) => m['id'] == authorId);
+                    } catch (e) {
+                      // Author not found
+                    }
+                  }
+
                   return DropdownButtonFormField<Map<String, dynamic>>(
                     initialValue: _author,
-                    items: snapshot.data!
+                    items: members
                         .map(
                           (m) => DropdownMenuItem(
                             value: m,
@@ -92,7 +123,11 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _save,
-                child: const Text('Submit Proposal'),
+                child: Text(
+                  widget.proposal != null
+                      ? 'Update Proposal'
+                      : 'Submit Proposal',
+                ),
               ),
             ],
           ),

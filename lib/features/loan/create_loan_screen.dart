@@ -99,7 +99,7 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                       labelText: 'Select Member',
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedMember,
+                    initialValue: _selectedMember,
                     items: snapshot.data!
                         .map(
                           (c) => DropdownMenuItem(
@@ -130,7 +130,7 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                       labelText: 'Select Loan Type',
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedProduct,
+                    initialValue: _selectedProduct,
                     items: snapshot.data!
                         .map(
                           (p) => DropdownMenuItem(

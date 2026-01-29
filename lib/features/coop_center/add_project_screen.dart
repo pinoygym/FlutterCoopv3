@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../../database/supabase_service.dart';
 
 class AddProjectScreen extends StatefulWidget {
-  const AddProjectScreen({super.key});
+  final Map<String, dynamic>? project;
+  const AddProjectScreen({super.key, this.project});
 
   @override
   State<AddProjectScreen> createState() => _AddProjectScreenState();
@@ -14,21 +15,45 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
   final _descriptionController = TextEditingController();
 
   Map<String, dynamic>? _selectedLeader;
+  String _selectedStatus = 'PLANNED';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.project != null) {
+      _titleController.text = widget.project!['title'] ?? '';
+      _descriptionController.text = widget.project!['description'] ?? '';
+      _selectedStatus = widget.project!['status'] ?? 'PLANNED';
+      // Leader will be handled by setting initial value if we have the ID
+    }
+  }
 
   Future<void> _saveProject() async {
     if (_formKey.currentState!.validate() && _selectedLeader != null) {
       try {
-        await SupabaseService.createProject({
+        final data = {
           'title': _titleController.text,
           'description': _descriptionController.text,
           'leader_id': _selectedLeader!['id'],
-          'status': 'PLANNED',
-        });
+          'status': _selectedStatus,
+        };
+
+        if (widget.project != null) {
+          await SupabaseService.updateProject(widget.project!['id'], data);
+        } else {
+          await SupabaseService.createProject(data);
+        }
 
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Project created!')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                widget.project != null
+                    ? 'Project updated!'
+                    : 'Project created!',
+              ),
+            ),
+          );
           Navigator.pop(context);
         }
       } catch (e) {
@@ -48,7 +73,9 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('New Project')),
+      appBar: AppBar(
+        title: Text(widget.project != null ? 'Edit Project' : 'New Project'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -80,13 +107,28 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
                   if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
                   }
+
+                  final members = snapshot.data!;
+
+                  // Handle auto-selecting leader when editing
+                  if (widget.project != null && _selectedLeader == null) {
+                    final leaderId = widget.project!['leader_id'];
+                    try {
+                      _selectedLeader = members.firstWhere(
+                        (m) => m['id'] == leaderId,
+                      );
+                    } catch (e) {
+                      // Leader not found in current members list
+                    }
+                  }
+
                   return DropdownButtonFormField<Map<String, dynamic>>(
                     decoration: const InputDecoration(
                       labelText: 'Project Leader',
                       border: OutlineInputBorder(),
                     ),
                     initialValue: _selectedLeader,
-                    items: snapshot.data!
+                    items: members
                         .map(
                           (m) => DropdownMenuItem(
                             value: m,
@@ -99,10 +141,24 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
                   );
                 },
               ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                decoration: const InputDecoration(
+                  labelText: 'Status',
+                  border: OutlineInputBorder(),
+                ),
+                initialValue: _selectedStatus,
+                items: ['PLANNED', 'ACTIVE', 'ON_HOLD', 'COMPLETED']
+                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .toList(),
+                onChanged: (v) => setState(() => _selectedStatus = v!),
+              ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _saveProject,
-                child: const Text('Create Project'),
+                child: Text(
+                  widget.project != null ? 'Update Project' : 'Create Project',
+                ),
               ),
             ],
           ),

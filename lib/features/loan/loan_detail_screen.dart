@@ -27,7 +27,6 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
       await SupabaseService.updateLoan(widget.loanId, updates);
       if (mounted) setState(() {}); // Refresh UI
     } catch (e) {
-    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
