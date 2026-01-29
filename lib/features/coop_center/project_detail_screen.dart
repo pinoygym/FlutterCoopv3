@@ -80,8 +80,22 @@ class ProjectDetailScreen extends StatelessWidget {
                           ),
                           trailing: Checkbox(
                             value: task['status'] == 'DONE',
-                            onChanged: (bool? value) {
-                              // TODO: Implement status update via SupabaseService
+                            onChanged: (bool? value) async {
+                              final newStatus = value == true ? 'DONE' : 'TODO';
+                              try {
+                                await SupabaseService.updateTask(task['id'], {
+                                  'status': newStatus,
+                                });
+                                // No setState needed as StreamBuilder will auto-update
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Error updating task: $e'),
+                                    ),
+                                  );
+                                }
+                              }
                             },
                           ),
                         );

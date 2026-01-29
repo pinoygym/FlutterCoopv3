@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:drift/drift.dart' as drift;
-import '../../database/schema.dart';
+import '../../database/supabase_service.dart';
 import 'package:intl/intl.dart';
 
 class PaymentReportScreen extends StatelessWidget {
@@ -9,26 +7,23 @@ class PaymentReportScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final database = Provider.of<AppDatabase>(context);
-
-    // Simple query: Get all payments joined with Loan and Customer
-    final query = database.select(database.payments).join([
-      drift.innerJoin(database.loans, database.loans.id.equalsExp(database.payments.loanId)),
-      drift.innerJoin(database.members, database.members.id.equalsExp(database.loans.memberId)),
-    ]);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Payment Report')),
-      body: StreamBuilder<List<drift.TypedResult>>(
-        stream: query.watch(),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: SupabaseService.getAllPaymentsWithDetails(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          
+          if (!snapshot.hasData)
+            return const Center(child: CircularProgressIndicator());
+
           final rows = snapshot.data!;
-          if (rows.isEmpty) return const Center(child: Text('No payments recorded.'));
+          if (rows.isEmpty)
+            return const Center(child: Text('No payments recorded.'));
 
           // Calculate total
-          final total = rows.fold<double>(0, (sum, row) => sum + row.readTable(database.payments).amount);
+          final total = rows.fold<double>(
+            0,
+            (sum, row) => sum + (row['amount'] as num).toDouble(),
+          );
 
           return Column(
             children: [
@@ -40,8 +35,20 @@ class PaymentReportScreen extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Total Collected', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      Text('PHP ${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      const Text(
+                        'Total Collected',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        'PHP ${total.toStringAsFixed(2)}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -50,13 +57,19 @@ class PaymentReportScreen extends StatelessWidget {
                 child: ListView.builder(
                   itemCount: rows.length,
                   itemBuilder: (context, index) {
-                    final row = rows[index];
-                    final payment = row.readTable(database.payments);
-                    final member = row.readTable(database.members);
+                    final payment = rows[index];
+                    final loan = payment['loans'] ?? {};
+                    final member = loan['members'] ?? {'name': 'Unknown'};
+                    final dateStr = payment['date'];
+                    final date = dateStr != null
+                        ? DateTime.tryParse(dateStr)
+                        : DateTime.now();
 
                     return ListTile(
-                      title: Text('PHP ${payment.amount}'),
-                      subtitle: Text('${member.name} - ${DateFormat('yyyy-MM-dd HH:mm').format(payment.date)}'),
+                      title: Text('PHP ${payment['amount']}'),
+                      subtitle: Text(
+                        '${member['name']} - ${DateFormat('yyyy-MM-dd HH:mm').format(date!)}',
+                      ),
                     );
                   },
                 ),
