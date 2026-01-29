@@ -6,8 +6,8 @@ import 'features/member/member_list_screen.dart';
 import 'features/loan/loan_list_screen.dart';
 import 'features/reports/reports_dashboard_screen.dart';
 import 'features/coop_center/coop_center_screen.dart';
-
 import 'features/auth/presentation/auth_gate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,7 +19,7 @@ Future<void> main() async {
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
-  runApp(const LoanManagementApp());
+  runApp(const ProviderScope(child: LoanManagementApp()));
 }
 
 class LoanManagementApp extends StatelessWidget {

@@ -1,19 +1,120 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'add_member_screen.dart';
+import '../../providers/data_providers.dart';
 
-class MemberListScreen extends StatefulWidget {
+class MemberListScreen extends ConsumerStatefulWidget {
   const MemberListScreen({super.key});
 
   @override
-  State<MemberListScreen> createState() => _MemberListScreenState();
+  ConsumerState<MemberListScreen> createState() => _MemberListScreenState();
 }
 
-class _MemberListScreenState extends State<MemberListScreen> {
+class _MemberListScreenState extends ConsumerState<MemberListScreen> {
+  final List<Map<String, dynamic>> _members = [];
+  final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+
+  int _page = 0;
+  final int _limit = 20;
+  bool _isLoading = false;
+  bool _hasMore = true;
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchMembers();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isLoading &&
+        _hasMore) {
+      _fetchMembers();
+    }
+  }
+
+  Future<void> _fetchMembers({bool refresh = false}) async {
+    if (_isLoading) return;
+
+    if (refresh) {
+      setState(() {
+        _page = 0;
+        _members.clear();
+        _hasMore = true;
+      });
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final repository = ref.read(memberRepositoryProvider);
+      final newMembers = await repository.getMembers(
+        page: _page,
+        limit: _limit,
+        searchQuery: _searchQuery,
+      );
+
+      setState(() {
+        _members.addAll(newMembers);
+        _isLoading = false;
+        _hasMore = newMembers.length == _limit;
+        _page++;
+      });
+    } catch (e) {
+      setState(() => _isLoading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  void _onSearch(String query) {
+    setState(() {
+      _searchQuery = query;
+    });
+    _fetchMembers(refresh: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Members')),
+      appBar: AppBar(
+        title: const Text('Members'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search by name or email...',
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(30),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: Colors.grey.withValues(alpha: 0.1),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              ),
+              onChanged: _onSearch,
+            ),
+          ),
+        ),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final result = await Navigator.push(
@@ -21,114 +122,93 @@ class _MemberListScreenState extends State<MemberListScreen> {
             MaterialPageRoute(builder: (context) => const AddMemberScreen()),
           );
 
-          // The StreamBuilder will automatically refresh the list if we rebuild or if Realtime is on.
-          // We call setState to force a rebuild and fetch fresh data.
           if (result == true && context.mounted) {
-            setState(() {});
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Member list updated'),
-                duration: Duration(seconds: 1),
-              ),
-            );
+            _fetchMembers(refresh: true);
           }
         },
         child: const Icon(Icons.add),
       ),
-      body: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: Supabase.instance.client
-            .from('members')
-            .stream(primaryKey: ['id'])
-            .order('created_at', ascending: false),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          }
-
-          final members = snapshot.data ?? [];
-
-          if (members.isEmpty) {
-            return const Center(child: Text('No members yet.'));
-          }
-
-          return ListView.builder(
-            itemCount: members.length,
-            itemBuilder: (context, index) {
-              final member = members[index];
-              return MemberCard(
-                member: member,
-                onTap: () async {
-                  final result = await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => AddMemberScreen(member: member),
-                    ),
-                  );
-
-                  // The StreamBuilder will automatically refresh the list if we build or if Realtime is on.
-                  // We call setState to force a rebuild and fetch fresh data.
-                  if (result == true && context.mounted) {
-                    setState(() {});
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Member list updated'),
-                        duration: Duration(seconds: 1),
+      body: RefreshIndicator(
+        onRefresh: () => _fetchMembers(refresh: true),
+        child: _members.isEmpty && _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _members.isEmpty
+            ? const Center(child: Text('No members found.'))
+            : ListView.builder(
+                controller: _scrollController,
+                itemCount: _members.length + (_hasMore ? 1 : 0),
+                itemBuilder: (context, index) {
+                  if (index == _members.length) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: CircularProgressIndicator(),
                       ),
                     );
                   }
-                },
-                onLongPress: () async {
-                  final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Delete Member?'),
-                      content: Text(
-                        'Are you sure you want to delete ${member['name']}?',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Cancel'),
+
+                  final member = _members[index];
+                  return MemberCard(
+                    member: member,
+                    onTap: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AddMemberScreen(member: member),
                         ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text(
-                            'Delete',
-                            style: TextStyle(color: Colors.red),
+                      );
+
+                      if (result == true && context.mounted) {
+                        _fetchMembers(refresh: true);
+                      }
+                    },
+                    onLongPress: () async {
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Delete Member?'),
+                          content: Text(
+                            'Are you sure you want to delete ${member['name']}?',
                           ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: const Text(
+                                'Delete',
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+
+                      if (confirm == true && context.mounted) {
+                        try {
+                          await ref
+                              .read(memberRepositoryProvider)
+                              .deleteMember(member['id']);
+                          _fetchMembers(refresh: true);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Member deleted')),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error: $e')),
+                            );
+                          }
+                        }
+                      }
+                    },
                   );
-
-                  if (confirm == true && context.mounted) {
-                    try {
-                      await Supabase.instance.client
-                          .from('members')
-                          .delete()
-                          .eq('id', member['id']);
-
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Member deleted')),
-                        );
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(
-                          context,
-                        ).showSnackBar(SnackBar(content: Text('Error: $e')));
-                      }
-                    }
-                  }
                 },
-              );
-            },
-          );
-        },
+              ),
       ),
     );
   }
@@ -140,6 +220,7 @@ class MemberCard extends StatelessWidget {
   final VoidCallback onLongPress;
 
   const MemberCard({
+    super.key,
     required this.member,
     required this.onTap,
     required this.onLongPress,
@@ -203,7 +284,7 @@ class MemberCard extends StatelessWidget {
 
 class StatusChip extends StatelessWidget {
   final String status;
-  const StatusChip({required this.status});
+  const StatusChip({super.key, required this.status});
 
   @override
   Widget build(BuildContext context) {

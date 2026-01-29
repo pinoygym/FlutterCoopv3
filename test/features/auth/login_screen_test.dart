@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loan_management_system/features/auth/presentation/screens/login_screen.dart';
 import 'package:loan_management_system/features/auth/services/auth_service.dart';
 import 'package:loan_management_system/features/auth/presentation/widgets/auth_text_field.dart';
@@ -17,19 +18,16 @@ class MockAuthService extends AuthService {
 void main() {
   testWidgets('LoginScreen renders correctly', (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: LoginScreen(
-          authService: null,
-        ), // Will use default AuthService, but we are just rendering
+      const ProviderScope(
+        child: MaterialApp(home: LoginScreen(authService: null)),
       ),
     );
 
-    // We expect it NOT to crash because we refactored AuthService to lazy load Supabase client
-    // But LoginScreen creates AuthService() in initState.
-
     // Let's pass a MockAuthService just to be safe and clean
     await tester.pumpWidget(
-      MaterialApp(home: LoginScreen(authService: MockAuthService())),
+      ProviderScope(
+        child: MaterialApp(home: LoginScreen(authService: MockAuthService())),
+      ),
     );
 
     // Verify Title
@@ -48,7 +46,9 @@ void main() {
 
   testWidgets('LoginScreen validation works', (WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: LoginScreen(authService: MockAuthService())),
+      ProviderScope(
+        child: MaterialApp(home: LoginScreen(authService: MockAuthService())),
+      ),
     );
 
     // Tap Sign In without entering data

@@ -5,11 +5,20 @@ class SupabaseService {
   static SupabaseClient get client => Supabase.instance.client;
 
   // Members operations
-  static Future<List<Map<String, dynamic>>> getMembers() async {
-    final response = await client
-        .from('members')
-        .select()
-        .order('created_at', ascending: false);
+  static Future<List<Map<String, dynamic>>> getMembers({
+    int page = 0,
+    int limit = 20,
+    String? searchQuery,
+  }) async {
+    var query = client.from('members').select();
+
+    if (searchQuery != null && searchQuery.isNotEmpty) {
+      query = query.or('name.ilike.%$searchQuery%,email.ilike.%$searchQuery%');
+    }
+
+    final response = await query
+        .order('created_at', ascending: false)
+        .range(page * limit, (page + 1) * limit - 1);
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -51,11 +60,20 @@ class SupabaseService {
   }
 
   // Loans operations
-  static Future<List<Map<String, dynamic>>> getLoans() async {
-    final response = await client
-        .from('loans')
-        .select('*, members(*), loan_products(*)')
-        .order('created_at', ascending: false);
+  static Future<List<Map<String, dynamic>>> getLoans({
+    int page = 0,
+    int limit = 20,
+    String? searchQuery,
+  }) async {
+    var query = client.from('loans').select('*, members(*), loan_products(*)');
+
+    if (searchQuery != null && searchQuery.isNotEmpty) {
+      query = query.ilike('members.name', '%$searchQuery%');
+    }
+
+    final response = await query
+        .order('created_at', ascending: false)
+        .range(page * limit, (page + 1) * limit - 1);
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -131,11 +149,15 @@ class SupabaseService {
   }
 
   // Projects operations
-  static Future<List<Map<String, dynamic>>> getProjects() async {
+  static Future<List<Map<String, dynamic>>> getProjects({
+    int page = 0,
+    int limit = 20,
+  }) async {
     final response = await client
         .from('projects')
         .select('*, members!projects_leader_id_fkey(*)')
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .range(page * limit, (page + 1) * limit - 1);
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -198,11 +220,15 @@ class SupabaseService {
   }
 
   // Proposals operations
-  static Future<List<Map<String, dynamic>>> getProposals() async {
+  static Future<List<Map<String, dynamic>>> getProposals({
+    int page = 0,
+    int limit = 20,
+  }) async {
     final response = await client
         .from('proposals')
         .select('*, members!proposals_author_id_fkey(*)')
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .range(page * limit, (page + 1) * limit - 1);
     return List<Map<String, dynamic>>.from(response);
   }
 
@@ -236,43 +262,8 @@ class SupabaseService {
 
   // Dashboard statistics
   static Future<Map<String, dynamic>> getDashboardStats() async {
-    final membersResponse = await client
-        .from('members')
-        .select()
-        .count(CountOption.exact);
-    final loansResponse = await client.from('loans').select();
-    final projectsResponse = await client
-        .from('projects')
-        .select()
-        .count(CountOption.exact);
-
-    final membersCount = membersResponse.count;
-    final projectsCount = projectsResponse.count;
-
-    // Calculate total loan amounts
-    double totalDisbursed = 0;
-    double totalOutstanding = 0;
-    int loansCount = 0;
-
-    if (loansResponse.isNotEmpty) {
-      final loans = loansResponse;
-      loansCount = loans.length;
-      for (var loan in loans) {
-        final amount = (loan['amount'] as num?)?.toDouble() ?? 0;
-        if (loan['status'] == 'ACTIVE' || loan['status'] == 'APPROVED') {
-          totalDisbursed += amount;
-          totalOutstanding += amount;
-        }
-      }
-    }
-
-    return {
-      'totalMembers': membersCount,
-      'totalLoans': loansCount,
-      'totalProjects': projectsCount,
-      'totalDisbursed': totalDisbursed,
-      'totalOutstanding': totalOutstanding,
-    };
+    final response = await client.rpc('get_dashboard_stats');
+    return Map<String, dynamic>.from(response);
   }
 
   // Real-time Streams

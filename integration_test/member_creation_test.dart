@@ -15,6 +15,7 @@ void main() {
     final passwordField = find.widgetWithText(TextFormField, 'Password');
 
     if (emailField.evaluate().isNotEmpty) {
+      debugPrint('Logging in...');
       await tester.enterText(emailField, 'cybergada@gmail.com');
       await tester.pump();
       await tester.enterText(passwordField, 'Minako145698@');
@@ -24,35 +25,46 @@ void main() {
     }
 
     // Verify Dashboard
+    debugPrint('Verifying Dashboard...');
     expect(find.text('Cooperative Overview'), findsOneWidget);
 
     // Navigate to Add Member Screen
-    debugPrint('Navigating to Add Member Screen');
+    debugPrint('Navigating to Member Registry...');
     final registerButton = find.text('Register New Member');
 
-    // Attempt to ensure visible
+    // Dashboard uses CustomScrollView
     await tester.dragUntilVisible(
       registerButton,
-      find.byType(SingleChildScrollView).first,
-      const Offset(0, -50),
+      find.byType(CustomScrollView),
+      const Offset(0, -100),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(registerButton);
     await tester.pumpAndSettle();
 
-    // Verify we are on Add Member Screen
-    debugPrint('Verifying Add Member Screen');
-    expect(find.text('Add New Member'), findsOneWidget);
+    // Verify we are on Member List Screen
+    debugPrint('Verifying Member List Screen...');
+    expect(find.text('Members'), findsOneWidget);
 
-    // Generate unique email to avoid unique constraint if backend enforces it
+    // Tap FAB to add member
+    final fab = find.byType(FloatingActionButton);
+    expect(fab, findsOneWidget);
+    await tester.tap(fab);
+    await tester.pumpAndSettle();
+
+    // Verify we are on Add Member Screen
+    debugPrint('Verifying Add Member Screen...');
+    expect(find.text('Add Member'), findsOneWidget);
+
+    // Generate unique email
     final uniqueEmail =
         'testmember_${DateTime.now().millisecondsSinceEpoch}@example.com';
 
     // Fill form
-    debugPrint('Filling form');
+    debugPrint('Filling form...');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Full Name'),
+      find.widgetWithText(TextFormField, 'Full Name *'),
       'Integration Test Member',
     );
     await tester.enterText(
@@ -60,7 +72,7 @@ void main() {
       uniqueEmail,
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Phone Number'),
+      find.widgetWithText(TextFormField, 'Phone'),
       '09123456789',
     );
     await tester.enterText(
@@ -69,24 +81,21 @@ void main() {
     );
 
     // Tap Save Member
-    debugPrint('Saving member');
+    debugPrint('Saving member...');
     final saveButton = find.text('Save Member');
-    // Save button might be at the bottom
-    // We try to find scrollable in this route.
+    // AddMemberScreen uses ListView
     await tester.dragUntilVisible(
       saveButton,
-      find.byType(SingleChildScrollView).last,
-      const Offset(0, -50),
+      find.byType(ListView),
+      const Offset(0, -100),
     );
+    await tester.pumpAndSettle();
     await tester.tap(saveButton);
 
     // Wait for Supabase to process
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
-    // Verify we returned to Dashboard (or wherever we came from)
-    expect(find.text('Cooperative Overview'), findsOneWidget);
-
-    // Optional: Verify Snack bar
-    // expect(find.text('Member added successfully'), findsOneWidget);
+    // Verify success - should be back on Member List Screen
+    expect(find.text('Members'), findsOneWidget);
   });
 }
