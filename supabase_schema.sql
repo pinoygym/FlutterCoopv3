@@ -128,6 +128,7 @@ CREATE POLICY "Enable all for payments" ON payments FOR ALL USING (true) WITH CH
 INSERT INTO members (name, email, phone, role, status, wallet_balance, share_capital, savings_balance)
 VALUES 
   ('John Doe', 'john@example.com', '123-456-7890', 'ADMIN', 'ACTIVE', 1000.0, 5000.0, 2000.0),
+  ('Cybergada', 'cybergada@gmail.com', '000-000-0000', 'ADMIN', 'ACTIVE', 0.0, 0.0, 0.0),
   ('Jane Smith', 'jane@example.com', '098-765-4321', 'MEMBER', 'ACTIVE', 500.0, 3000.0, 1500.0)
 ON CONFLICT DO NOTHING;
 

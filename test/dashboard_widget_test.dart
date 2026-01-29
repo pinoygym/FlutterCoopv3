@@ -5,7 +5,7 @@ import 'package:loan_management_system/features/dashboard/dashboard_screen.dart'
 void main() {
   testWidgets('DashboardScreen renders correctly', (WidgetTester tester) async {
     // Provide a large surface to avoid overflow in tests
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(1080, 5000);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -14,24 +14,25 @@ void main() {
     await tester.pumpAndSettle();
 
     // 1. Verify Header Text
-    expect(find.text('AVAILABLE BALANCE'), findsOneWidget);
-    
-    // 2. Verify Currency Formatting (PHP)
-    // We expect the symbol ₱. Note: depending on test environment font, it might be text.
+    expect(find.text('Cooperative Overview'), findsOneWidget);
+
+    // 2. Verify Stats Cards
+    expect(find.text('Total Members'), findsOneWidget);
+    expect(find.text('Active Members'), findsOneWidget);
+    expect(find.text('Total Funds'), findsOneWidget);
+
+    // 3. Verify Currency Formatting (PHP)
+    // We expect the symbol ₱.
     expect(find.textContaining('₱'), findsWidgets);
-    expect(find.textContaining('15,420.50'), findsOneWidget);
 
-    // 3. Verify Menu Grid Items
-    expect(find.text('Manage Members'), findsOneWidget);
-    expect(find.text('Manage Loans'), findsOneWidget);
-    expect(find.text('Coop Center'), findsOneWidget);
-    expect(find.text('View Reports'), findsOneWidget);
-    
-    // 4. Verify Promos
-    expect(find.text('Promos for You'), findsOneWidget);
-    expect(find.text('CASHBACK BONANZA'), findsOneWidget);
+    // 4. Verify Main Sections
+    expect(find.text('Financial Growth'), findsOneWidget);
+    expect(find.text('Quick Actions'), findsOneWidget);
+    expect(find.text('Recent Activity'), findsOneWidget);
 
-    await tester.pumpWidget(Container());
-    await tester.pumpAndSettle();
+    // 5. Verify Quick Action Buttons
+    expect(find.text('Register New Member'), findsOneWidget);
+    expect(find.text('Generate Weekly Report'), findsOneWidget);
+    expect(find.text('Issue ID Card'), findsOneWidget);
   });
 }

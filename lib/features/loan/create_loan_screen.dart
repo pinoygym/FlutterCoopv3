@@ -15,9 +15,16 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
 
   Map<String, dynamic>? _selectedMember;
   Map<String, dynamic>? _selectedProduct;
+  late Future<List<Map<String, dynamic>>> _productsFuture;
 
   // Simple preview calculation
   List<Map<String, dynamic>> _schedulePreview = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _productsFuture = SupabaseService.getLoanProducts();
+  }
 
   void _calculateSchedule() {
     if (_selectedProduct != null && _amountController.text.isNotEmpty) {
@@ -60,7 +67,7 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(const SnackBar(content: Text('Loan Created!')));
-          Navigator.pop(context);
+          Navigator.pop(context, true);
         }
       } catch (e) {
         if (mounted) {
@@ -93,17 +100,20 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                   if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
                   }
-                  return DropdownButtonFormField<Map<String, dynamic>>(
+                  return DropdownButtonFormField<int>(
+                    key: ValueKey(
+                      'member_${snapshot.data!.length}_${_selectedMember?['id']}',
+                    ),
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Select Member',
                       border: OutlineInputBorder(),
                     ),
-                    initialValue: _selectedMember,
+                    initialValue: _selectedMember?['id'],
                     items: snapshot.data!
                         .map(
-                          (c) => DropdownMenuItem(
-                            value: c,
+                          (c) => DropdownMenuItem<int>(
+                            value: c['id'] as int,
                             child: Text(
                               c['name'] ?? 'Unknown',
                               overflow: TextOverflow.ellipsis,
@@ -111,7 +121,13 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                           ),
                         )
                         .toList(),
-                    onChanged: (v) => setState(() => _selectedMember = v),
+                    onChanged: (v) {
+                      setState(() {
+                        _selectedMember = snapshot.data!.firstWhere(
+                          (m) => m['id'] == v,
+                        );
+                      });
+                    },
                   );
                 },
               ),
@@ -119,22 +135,25 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
 
               // Product Selection
               FutureBuilder<List<Map<String, dynamic>>>(
-                future: SupabaseService.getLoanProducts(),
+                future: _productsFuture,
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
                   }
-                  return DropdownButtonFormField<Map<String, dynamic>>(
+                  return DropdownButtonFormField<int>(
+                    key: ValueKey(
+                      'product_${snapshot.data!.length}_${_selectedProduct?['id']}',
+                    ),
                     isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Select Loan Type',
                       border: OutlineInputBorder(),
                     ),
-                    initialValue: _selectedProduct,
+                    initialValue: _selectedProduct?['id'],
                     items: snapshot.data!
                         .map(
-                          (p) => DropdownMenuItem(
-                            value: p,
+                          (p) => DropdownMenuItem<int>(
+                            value: p['id'] as int,
                             child: Text(
                               '${p['name']} (${p['interest_rate']}%)',
                               overflow: TextOverflow.ellipsis,
@@ -143,7 +162,11 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                         )
                         .toList(),
                     onChanged: (v) {
-                      setState(() => _selectedProduct = v);
+                      setState(() {
+                        _selectedProduct = snapshot.data!.firstWhere(
+                          (p) => p['id'] == v,
+                        );
+                      });
                       _calculateSchedule();
                     },
                   );

@@ -40,7 +40,7 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
         }
 
         if (mounted) {
-          Navigator.pop(context);
+          Navigator.pop(context, true);
         }
       } catch (e) {
         if (mounted) {
@@ -101,17 +101,22 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
                     }
                   }
 
-                  return DropdownButtonFormField<Map<String, dynamic>>(
-                    initialValue: _author,
+                  return DropdownButtonFormField<int>(
+                    key: ValueKey('author_${members.length}_${_author?['id']}'),
+                    initialValue: _author?['id'],
                     items: members
                         .map(
-                          (m) => DropdownMenuItem(
-                            value: m,
+                          (m) => DropdownMenuItem<int>(
+                            value: m['id'] as int,
                             child: Text(m['name'] ?? 'Unknown'),
                           ),
                         )
                         .toList(),
-                    onChanged: (v) => setState(() => _author = v),
+                    onChanged: (v) {
+                      setState(() {
+                        _author = members.firstWhere((m) => m['id'] == v);
+                      });
+                    },
                     decoration: const InputDecoration(
                       labelText: 'Author',
                       border: OutlineInputBorder(),

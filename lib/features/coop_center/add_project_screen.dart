@@ -54,7 +54,7 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
               ),
             ),
           );
-          Navigator.pop(context);
+          Navigator.pop(context, true);
         }
       } catch (e) {
         if (mounted) {
@@ -112,31 +112,51 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
 
                   // Handle auto-selecting leader when editing
                   if (widget.project != null && _selectedLeader == null) {
-                    final leaderId = widget.project!['leader_id'];
-                    try {
-                      _selectedLeader = members.firstWhere(
-                        (m) => m['id'] == leaderId,
-                      );
-                    } catch (e) {
-                      // Leader not found in current members list
+                    final rawLeaderId = widget.project!['leader_id'];
+                    // Handle case where leader_id might be the ID or the joined object
+                    final leaderId = rawLeaderId is Map
+                        ? rawLeaderId['id']
+                        : rawLeaderId;
+
+                    if (leaderId != null) {
+                      try {
+                        _selectedLeader = members.firstWhere(
+                          (m) =>
+                              (m['id'] as num).toInt() ==
+                              (leaderId as num).toInt(),
+                        );
+                      } catch (e) {
+                        // Leader not found in current members list
+                      }
                     }
                   }
 
-                  return DropdownButtonFormField<Map<String, dynamic>>(
+                  return DropdownButtonFormField<int>(
+                    key: ValueKey(
+                      'leader_${members.length}_${_selectedLeader?['id']}',
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Project Leader',
                       border: OutlineInputBorder(),
                     ),
-                    initialValue: _selectedLeader,
+                    initialValue: _selectedLeader != null
+                        ? (_selectedLeader!['id'] as num).toInt()
+                        : null,
                     items: members
                         .map(
-                          (m) => DropdownMenuItem(
-                            value: m,
+                          (m) => DropdownMenuItem<int>(
+                            value: (m['id'] as num).toInt(),
                             child: Text(m['name'] ?? 'Unknown'),
                           ),
                         )
                         .toList(),
-                    onChanged: (v) => setState(() => _selectedLeader = v),
+                    onChanged: (v) {
+                      setState(() {
+                        _selectedLeader = members.firstWhere(
+                          (m) => (m['id'] as num).toInt() == v,
+                        );
+                      });
+                    },
                     validator: (v) => v == null ? 'Required' : null,
                   );
                 },

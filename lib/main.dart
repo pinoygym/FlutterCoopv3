@@ -6,7 +6,8 @@ import 'features/member/member_list_screen.dart';
 import 'features/loan/loan_list_screen.dart';
 import 'features/reports/reports_dashboard_screen.dart';
 import 'features/coop_center/coop_center_screen.dart';
-import 'features/dashboard/dashboard_screen.dart';
+
+import 'features/auth/presentation/auth_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,7 +47,7 @@ class LoanManagementApp extends StatelessWidget {
           centerTitle: true,
         ),
       ),
-      home: const DashboardScreen(),
+      home: const AuthGate(),
     );
   }
 }

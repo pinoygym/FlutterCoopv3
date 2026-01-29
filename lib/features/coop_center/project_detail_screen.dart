@@ -2,23 +2,32 @@ import 'package:flutter/material.dart';
 import '../../database/supabase_service.dart';
 import 'add_task_screen.dart';
 
-class ProjectDetailScreen extends StatelessWidget {
+class ProjectDetailScreen extends StatefulWidget {
   final Map<String, dynamic> project;
 
   const ProjectDetailScreen({super.key, required this.project});
 
   @override
+  State<ProjectDetailScreen> createState() => _ProjectDetailScreenState();
+}
+
+class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(project['title'] ?? 'Project')),
+      appBar: AppBar(title: Text(widget.project['title'] ?? 'Project')),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
+        onPressed: () async {
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => AddTaskScreen(projectId: project['id']),
+              builder: (context) =>
+                  AddTaskScreen(projectId: widget.project['id']),
             ),
           );
+          if (result == true && mounted) {
+            setState(() {});
+          }
         },
         child: const Icon(Icons.add_task),
       ),
@@ -28,7 +37,7 @@ class ProjectDetailScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Text(
-              project['description'] ?? '',
+              widget.project['description'] ?? '',
               style: Theme.of(context).textTheme.bodyLarge,
             ),
           ),
@@ -42,7 +51,7 @@ class ProjectDetailScreen extends StatelessWidget {
           ),
           Expanded(
             child: StreamBuilder<List<Map<String, dynamic>>>(
-              stream: SupabaseService.getTasksStream(project['id']),
+              stream: SupabaseService.getTasksStream(widget.project['id']),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
@@ -64,7 +73,7 @@ class ProjectDetailScreen extends StatelessWidget {
 
                     return ListView.builder(
                       itemCount: tasks.length,
-                      itemBuilder: (context, index) {
+                      itemBuilder: (itemContext, index) {
                         final task = tasks[index];
                         final assigneeId = task['assignee_id'];
                         final assigneeName = assigneeId != null
@@ -84,6 +93,8 @@ class ProjectDetailScreen extends StatelessWidget {
                               Checkbox(
                                 value: task['status'] == 'DONE',
                                 onChanged: (bool? value) async {
+                                  final scaffoldMessenger =
+                                      ScaffoldMessenger.of(context);
                                   final newStatus = value == true
                                       ? 'DONE'
                                       : 'TODO';
@@ -92,11 +103,11 @@ class ProjectDetailScreen extends StatelessWidget {
                                       task['id'],
                                       {'status': newStatus},
                                     );
+                                    // Force rebuild to show updated status immediately if stream lags
+                                    if (mounted) setState(() {});
                                   } catch (e) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
+                                    if (mounted) {
+                                      scaffoldMessenger.showSnackBar(
                                         SnackBar(
                                           content: Text(
                                             'Error updating task: $e',
@@ -113,20 +124,26 @@ class ProjectDetailScreen extends StatelessWidget {
                                   color: Colors.grey,
                                 ),
                                 onPressed: () async {
+                                  final scaffoldMessenger =
+                                      ScaffoldMessenger.of(context);
                                   final confirm = await showDialog<bool>(
                                     context: context,
-                                    builder: (context) => AlertDialog(
+                                    builder: (dialogContext) => AlertDialog(
                                       title: const Text('Delete Task'),
                                       content: const Text('Are you sure?'),
                                       actions: [
                                         TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context, false),
+                                          onPressed: () => Navigator.pop(
+                                            dialogContext,
+                                            false,
+                                          ),
                                           child: const Text('Cancel'),
                                         ),
                                         TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(context, true),
+                                          onPressed: () => Navigator.pop(
+                                            dialogContext,
+                                            true,
+                                          ),
                                           child: const Text(
                                             'Delete',
                                             style: TextStyle(color: Colors.red),
@@ -142,11 +159,17 @@ class ProjectDetailScreen extends StatelessWidget {
                                           .from('tasks')
                                           .delete()
                                           .eq('id', task['id']);
+                                      if (mounted) {
+                                        setState(() {});
+                                        scaffoldMessenger.showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Task deleted'),
+                                          ),
+                                        );
+                                      }
                                     } catch (e) {
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
+                                      if (mounted) {
+                                        scaffoldMessenger.showSnackBar(
                                           SnackBar(
                                             content: Text(
                                               'Error deleting task: $e',

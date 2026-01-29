@@ -42,6 +42,8 @@ dependencies:
   integration_test:
     sdk: flutter
   supabase_flutter: ^2.8.0
+  shared_preferences: ^2.5.4
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
@@ -54,7 +56,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.13.1
-  shared_preferences: ^2.5.4
+  mocktail: ^1.0.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -71,6 +73,7 @@ flutter:
   assets:
     - .env
     - assets/
+    - assets/logo/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -58,7 +58,7 @@ class _MemberListScreenState extends State<MemberListScreen> {
             itemCount: members.length,
             itemBuilder: (context, index) {
               final member = members[index];
-              return _MemberCard(
+              return MemberCard(
                 member: member,
                 onTap: () async {
                   final result = await Navigator.push(
@@ -134,12 +134,12 @@ class _MemberListScreenState extends State<MemberListScreen> {
   }
 }
 
-class _MemberCard extends StatelessWidget {
+class MemberCard extends StatelessWidget {
   final Map<String, dynamic> member;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  const _MemberCard({
+  const MemberCard({
     required this.member,
     required this.onTap,
     required this.onLongPress,
@@ -183,7 +183,7 @@ class _MemberCard extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                _StatusChip(status: status),
+                StatusChip(status: status),
                 const SizedBox(width: 8),
                 Text(role, style: Theme.of(context).textTheme.bodySmall),
               ],
@@ -201,9 +201,9 @@ class _MemberCard extends StatelessWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
+class StatusChip extends StatelessWidget {
   final String status;
-  const _StatusChip({required this.status});
+  const StatusChip({required this.status});
 
   @override
   Widget build(BuildContext context) {

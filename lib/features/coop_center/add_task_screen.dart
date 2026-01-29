@@ -29,7 +29,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(const SnackBar(content: Text('Task added!')));
-          Navigator.pop(context);
+          Navigator.pop(context, true);
         }
       } catch (e) {
         if (mounted) {
@@ -66,21 +66,30 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
                   }
-                  return DropdownButtonFormField<Map<String, dynamic>>(
+                  return DropdownButtonFormField<int>(
+                    key: ValueKey(
+                      'assignee_${snapshot.data!.length}_${_assignee?['id']}',
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Assignee (Optional)',
                       border: OutlineInputBorder(),
                     ),
-                    initialValue: _assignee,
+                    initialValue: _assignee?['id'],
                     items: snapshot.data!
                         .map(
-                          (m) => DropdownMenuItem(
-                            value: m,
+                          (m) => DropdownMenuItem<int>(
+                            value: m['id'] as int,
                             child: Text(m['name'] ?? 'Unknown'),
                           ),
                         )
                         .toList(),
-                    onChanged: (v) => setState(() => _assignee = v),
+                    onChanged: (v) {
+                      setState(() {
+                        _assignee = snapshot.data!.firstWhere(
+                          (m) => m['id'] == v,
+                        );
+                      });
+                    },
                   );
                 },
               ),
