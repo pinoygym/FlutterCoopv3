@@ -47,15 +47,47 @@ class ProjectListScreen extends StatelessWidget {
                 elevation: 2,
                 margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                 child: ListTile(
-                  leading: const CircleAvatar(child: Icon(Icons.work)),
+                  leading: CircleAvatar(
+                    backgroundColor: _getStatusColor(project['status']),
+                    child: const Icon(Icons.work, color: Colors.white),
+                  ),
                   title: Text(
                     project['title'] ?? 'Untitled',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: Text(
-                    project['description'] ?? 'No description',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        project['description'] ?? 'No description',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _getStatusColor(
+                            project['status'],
+                          ).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _getStatusColor(project['status']),
+                          ),
+                        ),
+                        child: Text(
+                          project['status'] ?? 'PLANNED',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: _getStatusColor(project['status']),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   trailing: PopupMenuButton<String>(
                     onSelected: (value) async {
@@ -142,5 +174,20 @@ class ProjectListScreen extends StatelessWidget {
         icon: const Icon(Icons.add),
       ),
     );
+  }
+
+  Color _getStatusColor(String? status) {
+    switch (status) {
+      case 'ACTIVE':
+        return Colors.green;
+      case 'PLANNED':
+        return Colors.blue;
+      case 'COMPLETED':
+        return Colors.purple;
+      case 'ON_HOLD':
+        return Colors.orange;
+      default:
+        return Colors.grey;
+    }
   }
 }

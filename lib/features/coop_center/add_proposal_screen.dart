@@ -71,8 +71,7 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
                     return const CircularProgressIndicator();
                   }
                   return DropdownButtonFormField<Map<String, dynamic>>(
-                    // value is deprecated for form fields, use initialValue or rely on controller/onChanged
-                    value: _author,
+                    initialValue: _author,
                     items: snapshot.data!
                         .map(
                           (m) => DropdownMenuItem(

@@ -71,8 +71,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                       labelText: 'Assignee (Optional)',
                       border: OutlineInputBorder(),
                     ),
-                    // value is deprecated for form fields, use initialValue or rely on controller/onChanged
-                    value: _assignee,
+                    initialValue: _assignee,
                     items: snapshot.data!
                         .map(
                           (m) => DropdownMenuItem(

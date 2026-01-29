@@ -85,8 +85,7 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
                       labelText: 'Project Leader',
                       border: OutlineInputBorder(),
                     ),
-                    // value is deprecated for form fields, use initialValue or rely on controller/onChanged
-                    value: _selectedLeader,
+                    initialValue: _selectedLeader,
                     items: snapshot.data!
                         .map(
                           (m) => DropdownMenuItem(
