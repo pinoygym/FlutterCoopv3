@@ -1,7 +1,5 @@
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../database/schema.dart';
+import '../../database/supabase_service.dart';
 
 class LoanProductsScreen extends StatefulWidget {
   const LoanProductsScreen({super.key});
@@ -18,32 +16,29 @@ class _LoanProductsScreenState extends State<LoanProductsScreen> {
 
   Future<void> _addLoanProduct() async {
     if (_formKey.currentState!.validate()) {
-      final database = Provider.of<AppDatabase>(context, listen: false);
-      
       try {
-        await database.into(database.loanProducts).insert(
-          LoanProductsCompanion(
-            name: drift.Value(_nameController.text),
-            interestRate: drift.Value(double.parse(_rateController.text)),
-            durationDays: drift.Value(int.parse(_durationController.text)),
-          ),
-        );
-        
+        await SupabaseService.createLoanProduct({
+          'name': _nameController.text,
+          'interest_rate': double.parse(_rateController.text),
+          'duration_days': int.parse(_durationController.text),
+        });
+
         _nameController.clear();
         _rateController.clear();
         _durationController.clear();
-        
+
         if (mounted) {
-           Navigator.pop(context); // Close dialog
-           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Loan Product added!')),
-          );
+          Navigator.pop(context); // Close dialog
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Loan Product added!')));
+          setState(() {}); // Refresh list
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error: $e')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Error: $e')));
         }
       }
     }
@@ -66,7 +61,9 @@ class _LoanProductsScreenState extends State<LoanProductsScreen> {
               ),
               TextFormField(
                 controller: _rateController,
-                decoration: const InputDecoration(labelText: 'Interest Rate (%)'),
+                decoration: const InputDecoration(
+                  labelText: 'Interest Rate (%)',
+                ),
                 keyboardType: TextInputType.number,
                 validator: (v) => v!.isEmpty ? 'Required' : null,
               ),
@@ -80,7 +77,10 @@ class _LoanProductsScreenState extends State<LoanProductsScreen> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(onPressed: _addLoanProduct, child: const Text('Add')),
         ],
       ),
@@ -89,21 +89,21 @@ class _LoanProductsScreenState extends State<LoanProductsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final database = Provider.of<AppDatabase>(context);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Loan Products')),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddProductDialog,
         child: const Icon(Icons.add),
       ),
-      body: StreamBuilder<List<LoanProduct>>(
-        stream: database.select(database.loanProducts).watch(),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: SupabaseService.getLoanProducts(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          
+          if (!snapshot.hasData)
+            return const Center(child: CircularProgressIndicator());
+
           final products = snapshot.data!;
-          if (products.isEmpty) return const Center(child: Text('No loan products defined.'));
+          if (products.isEmpty)
+            return const Center(child: Text('No loan products defined.'));
 
           return ListView.builder(
             itemCount: products.length,
@@ -111,8 +111,10 @@ class _LoanProductsScreenState extends State<LoanProductsScreen> {
               final product = products[index];
               return Card(
                 child: ListTile(
-                  title: Text(product.name),
-                  subtitle: Text('${product.durationDays} days @ ${product.interestRate}% interest'),
+                  title: Text(product['name'] ?? ''),
+                  subtitle: Text(
+                    '${product['duration_days']} days @ ${product['interest_rate']}% interest',
+                  ),
                 ),
               );
             },

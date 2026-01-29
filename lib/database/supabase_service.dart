@@ -6,22 +6,43 @@ class SupabaseService {
 
   // Members operations
   static Future<List<Map<String, dynamic>>> getMembers() async {
-    final response = await client.from('members').select().order('created_at', ascending: false);
+    final response = await client
+        .from('members')
+        .select()
+        .order('created_at', ascending: false);
     return List<Map<String, dynamic>>.from(response);
   }
 
   static Future<Map<String, dynamic>> getMember(int id) async {
-    final response = await client.from('members').select().eq('id', id).single();
+    final response = await client
+        .from('members')
+        .select()
+        .eq('id', id)
+        .single();
     return response;
   }
 
-  static Future<Map<String, dynamic>> createMember(Map<String, dynamic> data) async {
-    final response = await client.from('members').insert(data).select().single();
+  static Future<Map<String, dynamic>> createMember(
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('members')
+        .insert(data)
+        .select()
+        .single();
     return response;
   }
 
-  static Future<Map<String, dynamic>> updateMember(int id, Map<String, dynamic> data) async {
-    final response = await client.from('members').update(data).eq('id', id).select().single();
+  static Future<Map<String, dynamic>> updateMember(
+    int id,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('members')
+        .update(data)
+        .eq('id', id)
+        .select()
+        .single();
     return response;
   }
 
@@ -47,13 +68,23 @@ class SupabaseService {
     return response;
   }
 
-  static Future<Map<String, dynamic>> createLoan(Map<String, dynamic> data) async {
+  static Future<Map<String, dynamic>> createLoan(
+    Map<String, dynamic> data,
+  ) async {
     final response = await client.from('loans').insert(data).select().single();
     return response;
   }
 
-  static Future<Map<String, dynamic>> updateLoan(int id, Map<String, dynamic> data) async {
-    final response = await client.from('loans').update(data).eq('id', id).select().single();
+  static Future<Map<String, dynamic>> updateLoan(
+    int id,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('loans')
+        .update(data)
+        .eq('id', id)
+        .select()
+        .single();
     return response;
   }
 
@@ -67,8 +98,14 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  static Future<Map<String, dynamic>> createLoanProduct(Map<String, dynamic> data) async {
-    final response = await client.from('loan_products').insert(data).select().single();
+  static Future<Map<String, dynamic>> createLoanProduct(
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('loan_products')
+        .insert(data)
+        .select()
+        .single();
     return response;
   }
 
@@ -82,8 +119,14 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  static Future<Map<String, dynamic>> createPayment(Map<String, dynamic> data) async {
-    final response = await client.from('payments').insert(data).select().single();
+  static Future<Map<String, dynamic>> createPayment(
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('payments')
+        .insert(data)
+        .select()
+        .single();
     return response;
   }
 
@@ -96,13 +139,27 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  static Future<Map<String, dynamic>> createProject(Map<String, dynamic> data) async {
-    final response = await client.from('projects').insert(data).select().single();
+  static Future<Map<String, dynamic>> createProject(
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('projects')
+        .insert(data)
+        .select()
+        .single();
     return response;
   }
 
-  static Future<Map<String, dynamic>> updateProject(int id, Map<String, dynamic> data) async {
-    final response = await client.from('projects').update(data).eq('id', id).select().single();
+  static Future<Map<String, dynamic>> updateProject(
+    int id,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('projects')
+        .update(data)
+        .eq('id', id)
+        .select()
+        .single();
     return response;
   }
 
@@ -116,13 +173,23 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  static Future<Map<String, dynamic>> createTask(Map<String, dynamic> data) async {
+  static Future<Map<String, dynamic>> createTask(
+    Map<String, dynamic> data,
+  ) async {
     final response = await client.from('tasks').insert(data).select().single();
     return response;
   }
 
-  static Future<Map<String, dynamic>> updateTask(int id, Map<String, dynamic> data) async {
-    final response = await client.from('tasks').update(data).eq('id', id).select().single();
+  static Future<Map<String, dynamic>> updateTask(
+    int id,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('tasks')
+        .update(data)
+        .eq('id', id)
+        .select()
+        .single();
     return response;
   }
 
@@ -135,27 +202,53 @@ class SupabaseService {
     return List<Map<String, dynamic>>.from(response);
   }
 
-  static Future<Map<String, dynamic>> createProposal(Map<String, dynamic> data) async {
-    final response = await client.from('proposals').insert(data).select().single();
+  static Future<Map<String, dynamic>> createProposal(
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('proposals')
+        .insert(data)
+        .select()
+        .single();
     return response;
   }
 
-  static Future<Map<String, dynamic>> updateProposal(int id, Map<String, dynamic> data) async {
-    final response = await client.from('proposals').update(data).eq('id', id).select().single();
+  static Future<Map<String, dynamic>> updateProposal(
+    int id,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await client
+        .from('proposals')
+        .update(data)
+        .eq('id', id)
+        .select()
+        .single();
     return response;
   }
 
   // Dashboard statistics
   static Future<Map<String, dynamic>> getDashboardStats() async {
-    final members = await client.from('members').select('id', const FetchOptions(count: CountOption.exact));
-    final loans = await client.from('loans').select('id, amount, status', const FetchOptions(count: CountOption.exact));
-    final projects = await client.from('projects').select('id', const FetchOptions(count: CountOption.exact));
-    
+    final membersResponse = await client
+        .from('members')
+        .select()
+        .count(CountOption.exact);
+    final loansResponse = await client.from('loans').select();
+    final projectsResponse = await client
+        .from('projects')
+        .select()
+        .count(CountOption.exact);
+
+    final membersCount = membersResponse.count;
+    final projectsCount = projectsResponse.count;
+
     // Calculate total loan amounts
     double totalDisbursed = 0;
     double totalOutstanding = 0;
-    
-    if (loans is List) {
+    int loansCount = 0;
+
+    if (loansResponse.isNotEmpty) {
+      final loans = loansResponse;
+      loansCount = loans.length;
       for (var loan in loans) {
         final amount = (loan['amount'] as num?)?.toDouble() ?? 0;
         if (loan['status'] == 'ACTIVE' || loan['status'] == 'APPROVED') {
@@ -166,11 +259,58 @@ class SupabaseService {
     }
 
     return {
-      'totalMembers': members.count ?? 0,
-      'totalLoans': loans.count ?? 0,
-      'totalProjects': projects.count ?? 0,
+      'totalMembers': membersCount,
+      'totalLoans': loansCount,
+      'totalProjects': projectsCount,
       'totalDisbursed': totalDisbursed,
       'totalOutstanding': totalOutstanding,
     };
+  }
+
+  // Real-time Streams
+  static Stream<List<Map<String, dynamic>>> getMembersStream() {
+    return client
+        .from('members')
+        .stream(primaryKey: ['id'])
+        .order('created_at', ascending: false);
+  }
+
+  static Stream<List<Map<String, dynamic>>> getProjectsStream() {
+    return client
+        .from('projects')
+        .stream(primaryKey: ['id'])
+        .order('created_at', ascending: false);
+  }
+
+  static Stream<List<Map<String, dynamic>>> getTasksStream(int projectId) {
+    return client
+        .from('tasks')
+        .stream(primaryKey: ['id'])
+        .eq('project_id', projectId)
+        .order('created_at', ascending: false);
+  }
+
+  static Stream<List<Map<String, dynamic>>> getProposalsStream() {
+    return client
+        .from('proposals')
+        .stream(primaryKey: ['id'])
+        .order('created_at', ascending: false);
+  }
+
+  static Stream<List<Map<String, dynamic>>> getPaymentsStream(int loanId) {
+    return client
+        .from('payments')
+        .stream(primaryKey: ['id'])
+        .eq('loan_id', loanId)
+        .order('date', ascending: false);
+  }
+
+  // Reports
+  static Future<List<Map<String, dynamic>>> getAllPaymentsWithDetails() async {
+    final response = await client
+        .from('payments')
+        .select('*, loans:loan_id(*, members:member_id(*))')
+        .order('date', ascending: false);
+    return List<Map<String, dynamic>>.from(response);
   }
 }

@@ -1,25 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:drift/drift.dart' as drift;
-import '../../database/schema.dart';
+import '../../database/supabase_service.dart';
 import 'add_task_screen.dart';
 
 class ProjectDetailScreen extends StatelessWidget {
-  final Project project;
+  final Map<String, dynamic> project;
 
   const ProjectDetailScreen({super.key, required this.project});
 
   @override
   Widget build(BuildContext context) {
-    final database = Provider.of<AppDatabase>(context);
-
     return Scaffold(
-      appBar: AppBar(title: Text(project.title)),
+      appBar: AppBar(title: Text(project['title'] ?? 'Project')),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => AddTaskScreen(projectId: project.id)),
+            MaterialPageRoute(
+              builder: (context) => AddTaskScreen(projectId: project['id']),
+            ),
           );
         },
         child: const Icon(Icons.add_task),
@@ -29,46 +27,65 @@ class ProjectDetailScreen extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: Text(project.description, style: Theme.of(context).textTheme.bodyLarge),
+            child: Text(
+              project['description'] ?? '',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
           ),
           const Divider(),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.0),
-            child: Text('Tasks', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            child: Text(
+              'Tasks',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ),
           Expanded(
-            child: StreamBuilder<List<drift.TypedResult>>(
-              stream: (database.select(database.tasks)..where((t) => t.projectId.equals(project.id)))
-                .join([
-                  drift.leftOuterJoin(database.members, database.members.id.equalsExp(database.tasks.assigneeId))
-                ])
-                .watch(),
+            child: StreamBuilder<List<Map<String, dynamic>>>(
+              stream: SupabaseService.getTasksStream(project['id']),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final rows = snapshot.data ?? [];
-                
-                if (rows.isEmpty) {
+                final tasks = snapshot.data ?? [];
+
+                if (tasks.isEmpty) {
                   return const Center(child: Text('No tasks yet.'));
                 }
 
-                return ListView.builder(
-                  itemCount: rows.length,
-                  itemBuilder: (context, index) {
-                    final row = rows[index];
-                    final task = row.readTable(database.tasks);
-                    final assignee = row.readTableOrNull(database.members);
+                // Create a secondary stream for members to resolve assignee names
+                return StreamBuilder<List<Map<String, dynamic>>>(
+                  stream: SupabaseService.getMembersStream(),
+                  builder: (context, membersSnapshot) {
+                    final members = membersSnapshot.data ?? [];
+                    final memberMap = {
+                      for (var m in members) m['id']: m['name'],
+                    };
 
-                    return ListTile(
-                      title: Text(task.title),
-                      subtitle: Text(assignee != null ? 'Assigned to: ${assignee.name}' : 'Unassigned'),
-                      trailing: Checkbox(
-                        value: task.status == 'DONE', 
-                        onChanged: (bool? value) {
-                          // Update task status (TODO implementation)
-                        }
-                      ),
+                    return ListView.builder(
+                      itemCount: tasks.length,
+                      itemBuilder: (context, index) {
+                        final task = tasks[index];
+                        final assigneeId = task['assignee_id'];
+                        final assigneeName = assigneeId != null
+                            ? memberMap[assigneeId]
+                            : null;
+
+                        return ListTile(
+                          title: Text(task['title'] ?? 'Untitled'),
+                          subtitle: Text(
+                            assigneeName != null
+                                ? 'Assigned to: $assigneeName'
+                                : 'Unassigned',
+                          ),
+                          trailing: Checkbox(
+                            value: task['status'] == 'DONE',
+                            onChanged: (bool? value) {
+                              // TODO: Implement status update via SupabaseService
+                            },
+                          ),
+                        );
+                      },
                     );
                   },
                 );

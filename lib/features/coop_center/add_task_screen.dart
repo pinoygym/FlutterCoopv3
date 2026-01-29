@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:drift/drift.dart' as drift;
-import '../../database/schema.dart';
+import '../../database/supabase_service.dart';
 
 class AddTaskScreen extends StatefulWidget {
   final int projectId;
@@ -14,30 +12,30 @@ class AddTaskScreen extends StatefulWidget {
 class _AddTaskScreenState extends State<AddTaskScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
-  Member? _assignee;
+  Map<String, dynamic>? _assignee;
 
   Future<void> _saveTask() async {
     if (_formKey.currentState!.validate()) {
-      final database = Provider.of<AppDatabase>(context, listen: false);
-      
       try {
-        await database.into(database.tasks).insert(
-          TasksCompanion(
-            projectId: drift.Value(widget.projectId),
-            title: drift.Value(_titleController.text),
-            assigneeId: drift.Value(_assignee?.id),
-            status: const drift.Value('TODO'),
-            points: const drift.Value(10), // Default points
-          ),
-        );
-        
+        await SupabaseService.createTask({
+          'project_id': widget.projectId,
+          'title': _titleController.text,
+          'assignee_id': _assignee?['id'],
+          'status': 'TODO',
+          'points': 10,
+        });
+
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Task added!')));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Task added!')));
           Navigator.pop(context);
         }
       } catch (e) {
         if (mounted) {
-           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Error: $e')));
         }
       }
     }
@@ -45,8 +43,6 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final database = Provider.of<AppDatabase>(context);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Add Task')),
       body: Padding(
@@ -57,23 +53,34 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
             children: [
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(labelText: 'Task Title', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Task Title',
+                  border: OutlineInputBorder(),
+                ),
                 validator: (v) => v!.isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-              StreamBuilder<List<Member>>(
-                stream: database.select(database.members).watch(),
+              StreamBuilder<List<Map<String, dynamic>>>(
+                stream: SupabaseService.getMembersStream(),
                 builder: (context, snapshot) {
-                   if (!snapshot.hasData) return const CircularProgressIndicator();
-                   return DropdownButtonFormField<Member>(
-                    decoration: const InputDecoration(labelText: 'Assignee (Optional)', border: OutlineInputBorder()),
+                  if (!snapshot.hasData)
+                    return const CircularProgressIndicator();
+                  return DropdownButtonFormField<Map<String, dynamic>>(
+                    decoration: const InputDecoration(
+                      labelText: 'Assignee (Optional)',
+                      border: OutlineInputBorder(),
+                    ),
                     value: _assignee,
-                    items: snapshot.data!.map((m) => DropdownMenuItem(
-                      value: m,
-                      child: Text(m.name),
-                    )).toList(),
+                    items: snapshot.data!
+                        .map(
+                          (m) => DropdownMenuItem(
+                            value: m,
+                            child: Text(m['name'] ?? 'Unknown'),
+                          ),
+                        )
+                        .toList(),
                     onChanged: (v) => setState(() => _assignee = v),
-                   );
+                  );
                 },
               ),
               const SizedBox(height: 24),
