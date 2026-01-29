@@ -78,25 +78,87 @@ class ProjectDetailScreen extends StatelessWidget {
                                 ? 'Assigned to: $assigneeName'
                                 : 'Unassigned',
                           ),
-                          trailing: Checkbox(
-                            value: task['status'] == 'DONE',
-                            onChanged: (bool? value) async {
-                              final newStatus = value == true ? 'DONE' : 'TODO';
-                              try {
-                                await SupabaseService.updateTask(task['id'], {
-                                  'status': newStatus,
-                                });
-                                // No setState needed as StreamBuilder will auto-update
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Error updating task: $e'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Checkbox(
+                                value: task['status'] == 'DONE',
+                                onChanged: (bool? value) async {
+                                  final newStatus = value == true
+                                      ? 'DONE'
+                                      : 'TODO';
+                                  try {
+                                    await SupabaseService.updateTask(
+                                      task['id'],
+                                      {'status': newStatus},
+                                    );
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Error updating task: $e',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.grey,
+                                ),
+                                onPressed: () async {
+                                  final confirm = await showDialog<bool>(
+                                    context: context,
+                                    builder: (context) => AlertDialog(
+                                      title: const Text('Delete Task'),
+                                      content: const Text('Are you sure?'),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, false),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(context, true),
+                                          child: const Text(
+                                            'Delete',
+                                            style: TextStyle(color: Colors.red),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   );
-                                }
-                              }
-                            },
+
+                                  if (confirm == true) {
+                                    try {
+                                      await SupabaseService.client
+                                          .from('tasks')
+                                          .delete()
+                                          .eq('id', task['id']);
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              'Error deleting task: $e',
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  }
+                                },
+                              ),
+                            ],
                           ),
                         );
                       },

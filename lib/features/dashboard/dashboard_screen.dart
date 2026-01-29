@@ -4,300 +4,600 @@ import '../member/member_list_screen.dart';
 import '../loan/loan_list_screen.dart';
 import '../coop_center/coop_center_screen.dart';
 import '../reports/reports_dashboard_screen.dart';
+import '../farm/farm_management_screen.dart';
+import '../id_station/id_station_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Currency formatter for Philippine Peso
     final currencyFormat = NumberFormat.currency(locale: 'en_PH', symbol: '₱');
 
     return Scaffold(
-      backgroundColor: Colors.grey[100], // Light background for contrast
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // Header Section
-            _buildHeader(context, currencyFormat),
-            // Menu Grid
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: _buildMenuGrid(context),
+      backgroundColor: const Color(0xFFF3F4F6), // Gray 100
+      body: Row(
+        children: [
+          // Sidebar (Desktop/Tablet) - Hidden on mobile, can be added to drawer
+          if (MediaQuery.of(context).size.width > 800) _buildSidebar(context),
+
+          // Main Content
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  expandedHeight: 120,
+                  floating: true,
+                  pinned: true,
+                  backgroundColor: Colors.white,
+                  flexibleSpace: FlexibleSpaceBar(
+                    title: const Text(
+                      'Cooperative Overview',
+                      style: TextStyle(
+                        color: Colors.black87,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    centerTitle: false,
+                    titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
+                  ),
+                  actions: [
+                    // System Status
+                    Container(
+                      margin: const EdgeInsets.only(right: 16, top: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.amber[50],
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.amber[100]!),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.local_activity,
+                            color: Colors.amber,
+                            size: 16,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'System Online',
+                            style: TextStyle(
+                              color: Colors.amber,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.all(24),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      // Welcome Text
+                      const Text(
+                        'Welcome back, Administrator. Here\'s what\'s happening today.',
+                        style: TextStyle(color: Colors.grey, fontSize: 14),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Stats Grid
+                      _buildStatsGrid(currencyFormat),
+                      const SizedBox(height: 32),
+
+                      // Main Charts & Quick Actions
+                      _buildMainContent(context),
+
+                      const SizedBox(height: 32),
+                      const Text(
+                        'Recent Activity',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildRecentActivity(),
+                    ]),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            // Promos Section
-            _buildSectionHeader('Promos for You', 'View All'),
-            _buildPromoCard(),
-            const SizedBox(height: 24),
-            // Recent Activity
-            _buildSectionHeader('Recent Activity', ''),
-            const SizedBox(height: 100), // Spacing for scrolling
+          ),
+        ],
+      ),
+      drawer: MediaQuery.of(context).size.width <= 800
+          ? Drawer(child: _buildSidebar(context))
+          : null,
+    );
+  }
+
+  Widget _buildSidebar(BuildContext context) {
+    return Container(
+      width: 250,
+      color: const Color(0xFF111827), // Zinc 900
+      child: Column(
+        children: [
+          const SizedBox(height: 32),
+          // Logo
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              children: [
+                Icon(Icons.spa, color: Colors.white, size: 32),
+                SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'CoopLink',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 18,
+                      ),
+                    ),
+                    Text(
+                      'BPACO',
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 48),
+
+          // Navigation Items
+          _buildNavItem(
+            context,
+            Icons.dashboard,
+            'Dashboard',
+            isActive: true,
+            onTap: () {},
+          ),
+          _buildNavItem(
+            context,
+            Icons.people,
+            'Member Registry',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MemberListScreen()),
+            ),
+          ),
+          _buildNavItem(
+            context,
+            Icons.track_changes,
+            'Coordination Center',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CoopCenterScreen()),
+            ),
+          ),
+          _buildNavItem(
+            context,
+            Icons.credit_card,
+            'ID Station',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const IDStationScreen()),
+            ),
+          ),
+          _buildNavItem(
+            context,
+            Icons.map,
+            'Farm Management',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const FarmManagementScreen()),
+            ),
+          ),
+          _buildNavItem(
+            context,
+            Icons.monetization_on,
+            'Loan Management',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LoanListScreen()),
+            ),
+          ),
+          _buildNavItem(
+            context,
+            Icons.analytics,
+            'Reports',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReportsDashboardScreen()),
+            ),
+          ),
+
+          const Spacer(),
+          const Divider(color: Colors.white24),
+          _buildNavItem(
+            context,
+            Icons.logout,
+            'Log Out',
+            color: Colors.red[200],
+            onTap: () {},
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavItem(
+    BuildContext context,
+    IconData icon,
+    String label, {
+    bool isActive = false,
+    Color? color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        decoration: isActive
+            ? const BoxDecoration(
+                color: Color(0xFF1F2937),
+                border: Border(
+                  right: BorderSide(color: Colors.green, width: 3),
+                ),
+              )
+            : null,
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              color: color ?? (isActive ? Colors.white : Colors.grey),
+              size: 20,
+            ),
+            const SizedBox(width: 16),
+            Text(
+              label,
+              style: TextStyle(
+                color: color ?? (isActive ? Colors.white : Colors.grey),
+                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
           ],
         ),
       ),
-      // Bottom Navigation Bar placeholder to match typical wallet apps
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Activity'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.qr_code_scanner),
-            label: 'Scan',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-        ],
-      ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, NumberFormat currencyFormatter) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Color(0xFF0052CC), // Deep Blue standard for finance apps
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
-        ),
-      ),
-      padding: const EdgeInsets.only(top: 60, bottom: 30, left: 20, right: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.menu, color: Colors.white),
-                onPressed: () {},
-              ),
-              const Text(
-                'Help',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'AVAILABLE BALANCE',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.0,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(Icons.visibility, color: Colors.white70, size: 14),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            currencyFormatter.format(15420.50),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 36,
-              fontWeight: FontWeight.bold,
+  Widget _buildStatsGrid(NumberFormat currencyFormat) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth < 600 ? 1 : 3;
+        return GridView.count(
+          crossAxisCount: crossAxisCount,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 2.2, // wide cards
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+          children: [
+            _buildStatCard('Total Members', '1,245', Icons.people, Colors.blue),
+            _buildStatCard(
+              'Active Members',
+              '982',
+              Icons.how_to_reg,
+              Colors.green,
             ),
-          ),
-          const SizedBox(height: 20),
-          // Removed the overlapping card design that was causing issues.
-          // The menu grid will now sit naturally below this header with padding.
-        ],
-      ),
+            _buildStatCard(
+              'Total Funds',
+              currencyFormat.format(12500000),
+              Icons.account_balance_wallet,
+              Colors.purple,
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildMenuGrid(BuildContext context) {
-    // Using a list of map data for easier iteration
-    final List<Map<String, dynamic>> menuItems = [
-      {
-        'icon': Icons.people,
-        'label': 'Manage Members',
-        'screen': const MemberListScreen(),
-      },
-      {
-        'icon': Icons.monetization_on,
-        'label': 'Manage Loans',
-        'screen': const LoanListScreen(),
-      },
-      {
-        'icon': Icons.business_center,
-        'label': 'Coop Center',
-        'screen': const CoopCenterScreen(),
-      },
-      {
-        'icon': Icons.bar_chart,
-        'label': 'View Reports',
-        'screen': const ReportsDashboardScreen(),
-      },
-      {'icon': Icons.receipt_long, 'label': 'Bills', 'color': Colors.blue},
-      {'icon': Icons.savings, 'label': 'GSave', 'color': Colors.blue},
-      {'icon': Icons.shield, 'label': 'GInsure', 'color': Colors.blue},
-      {'icon': Icons.shopping_bag, 'label': 'GLife', 'color': Colors.blue},
-      {'icon': Icons.phone_android, 'label': 'Load', 'color': Colors.blue},
-      {'icon': Icons.more_horiz, 'label': 'More', 'color': Colors.blue},
-    ];
-
+  Widget _buildStatCard(
+    String label,
+    String value,
+    IconData icon,
+    MaterialColor color,
+  ) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey[100]!),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.02),
             blurRadius: 10,
-            offset: const Offset(0, 5),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-
-      // Shift upwards to overlap slightly with the header comfortably if desired,
-      // BUT for this fix, we will keep it simple and clean below the header
-      // as per "overlap issues" complaint, explicitly separating them visually
-      // or using negative margin carefully.
-      // Let's use negative margin to create the "floating card" effect CORRECTLY.
-      // transform: Matrix4.translationValues(0, -20, 0),
-      // actually, let's keep it clean separate first as per user request to fix "overlap".
-      // If they want the floating card, they can ask, but "overlap is broken" implies
-      // we should maybe just separate them or make sure it fits.
-      // I will put it simply below for now to guarantee no broken overlap.
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 5, // 5 icons per row as per screenshot
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 4,
-          childAspectRatio: 0.7, // Taller to fit multiline labels
-        ),
-        itemCount: menuItems.length,
-        itemBuilder: (context, index) {
-          final item = menuItems[index];
-          return InkWell(
-            onTap: () {
-              if (item.containsKey('screen')) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => item['screen'] as Widget,
-                  ),
-                );
-              }
-            },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.blue[50],
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    item['icon'],
-                    color: const Color(0xFF0052CC),
-                    size: 22,
-                  ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color[50],
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color[700]),
+          ),
+          const SizedBox(width: 16),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.grey,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  item['label'],
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w500,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF111827),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMainContent(BuildContext context) {
+    final isDesktop = MediaQuery.of(context).size.width > 1000;
+
+    return Flex(
+      direction: isDesktop ? Axis.horizontal : Axis.vertical,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Chart Section
+        Expanded(
+          flex: 2,
+          child: Container(
+            height: 400,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.grey[100]!),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Financial Growth',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 32),
+                Expanded(
+                  child: Container(
+                    color: Colors.grey[50],
+                    child: const Center(
+                      child: Text(
+                        'Financial Chart Placeholder',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.visible,
                 ),
               ],
             ),
-          );
-        },
+          ),
+        ),
+        if (isDesktop)
+          const SizedBox(width: 24)
+        else
+          const SizedBox(height: 24),
+        // Quick Actions
+        Expanded(
+          flex: 1,
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.grey[100]!),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Quick Actions',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                _buildActionButton(
+                  context,
+                  'Register New Member',
+                  Icons.person_add,
+                  Colors.green,
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MemberListScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                _buildActionButton(
+                  context,
+                  'Generate Weekly Report',
+                  Icons.file_copy,
+                  Colors.blue,
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ReportsDashboardScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                _buildActionButton(
+                  context,
+                  'Issue ID Card',
+                  Icons.badge,
+                  Colors.orange,
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const IDStationScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionButton(
+    BuildContext context,
+    String label,
+    IconData icon,
+    MaterialColor color,
+    VoidCallback onTap,
+  ) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: color[50],
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: color[700], size: 20),
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: color[900],
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+            Icon(Icons.chevron_right, color: color[300]),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title, String action) {
+  Widget _buildRecentActivity() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.grey[100]!),
+      ),
+      child: Column(
+        children: [
+          _buildActivityItem(
+            'Cash In',
+            '+ PHP 5,000.00',
+            'Today, 10:23 AM',
+            true,
+          ),
+          const Divider(),
+          _buildActivityItem(
+            'Loan Payment',
+            '- PHP 1,200.00',
+            'Yesterday, 2:15 PM',
+            false,
+          ),
+          const Divider(),
+          _buildActivityItem(
+            'Cash In',
+            '+ PHP 500.00',
+            'Yesterday, 9:00 AM',
+            true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActivityItem(
+    String label,
+    String amount,
+    String date,
+    bool isPositive,
+  ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Flexible(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: isPositive ? Colors.green : Colors.red,
+                  shape: BoxShape.circle,
+                ),
               ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (action.isNotEmpty)
-            TextButton(
-              onPressed: () {},
-              child: Text(
-                action,
-                style: const TextStyle(color: Color(0xFF0052CC)),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPromoCard() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      height: 100,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0052CC), Color(0xFF42A5F5)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'CASHBACK BONANZA',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+              const SizedBox(width: 16),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Get up to ₱100 back on your first bill payment!',
-                  style: TextStyle(color: Colors.white, fontSize: 11),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                  Text(
+                    date,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Text(
+            amount,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: isPositive ? Colors.green[600] : Colors.red[600],
             ),
           ),
         ],

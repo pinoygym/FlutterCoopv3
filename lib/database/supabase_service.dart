@@ -163,6 +163,10 @@ class SupabaseService {
     return response;
   }
 
+  static Future<void> deleteProject(int id) async {
+    await client.from('projects').delete().eq('id', id);
+  }
+
   // Tasks operations
   static Future<List<Map<String, dynamic>>> getTasks(int projectId) async {
     final response = await client
@@ -224,6 +228,10 @@ class SupabaseService {
         .select()
         .single();
     return response;
+  }
+
+  static Future<void> deleteProposal(int id) async {
+    await client.from('proposals').delete().eq('id', id);
   }
 
   // Dashboard statistics
