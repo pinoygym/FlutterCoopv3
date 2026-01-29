@@ -90,8 +90,9 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
               StreamBuilder<List<Map<String, dynamic>>>(
                 stream: SupabaseService.getMembersStream(),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData)
+                  if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
+                  }
                   return DropdownButtonFormField<Map<String, dynamic>>(
                     isExpanded: true,
                     decoration: const InputDecoration(
@@ -120,8 +121,9 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: SupabaseService.getLoanProducts(),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData)
+                  if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
+                  }
                   return DropdownButtonFormField<Map<String, dynamic>>(
                     isExpanded: true,
                     decoration: const InputDecoration(

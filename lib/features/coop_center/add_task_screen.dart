@@ -63,13 +63,15 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
               StreamBuilder<List<Map<String, dynamic>>>(
                 stream: SupabaseService.getMembersStream(),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData)
+                  if (!snapshot.hasData) {
                     return const CircularProgressIndicator();
+                  }
                   return DropdownButtonFormField<Map<String, dynamic>>(
                     decoration: const InputDecoration(
                       labelText: 'Assignee (Optional)',
                       border: OutlineInputBorder(),
                     ),
+                    // value is deprecated for form fields, use initialValue or rely on controller/onChanged
                     value: _assignee,
                     items: snapshot.data!
                         .map(

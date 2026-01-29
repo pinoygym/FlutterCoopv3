@@ -42,7 +42,10 @@ class DashboardScreen extends StatelessWidget {
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(icon: Icon(Icons.history), label: 'Activity'),
-          BottomNavigationBarItem(icon: Icon(Icons.qr_code_scanner), label: 'Scan'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.qr_code_scanner),
+            label: 'Scan',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
@@ -72,7 +75,10 @@ class DashboardScreen extends StatelessWidget {
               ),
               const Text(
                 'Help',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -103,7 +109,7 @@ class DashboardScreen extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 20), 
+          const SizedBox(height: 20),
           // Removed the overlapping card design that was causing issues.
           // The menu grid will now sit naturally below this header with padding.
         ],
@@ -114,10 +120,26 @@ class DashboardScreen extends StatelessWidget {
   Widget _buildMenuGrid(BuildContext context) {
     // Using a list of map data for easier iteration
     final List<Map<String, dynamic>> menuItems = [
-      {'icon': Icons.people, 'label': 'Manage Members', 'screen': const MemberListScreen()},
-      {'icon': Icons.monetization_on, 'label': 'Manage Loans', 'screen': const LoanListScreen()},
-      {'icon': Icons.business_center, 'label': 'Coop Center', 'screen': const CoopCenterScreen()},
-      {'icon': Icons.bar_chart, 'label': 'View Reports', 'screen': const ReportsDashboardScreen()},
+      {
+        'icon': Icons.people,
+        'label': 'Manage Members',
+        'screen': const MemberListScreen(),
+      },
+      {
+        'icon': Icons.monetization_on,
+        'label': 'Manage Loans',
+        'screen': const LoanListScreen(),
+      },
+      {
+        'icon': Icons.business_center,
+        'label': 'Coop Center',
+        'screen': const CoopCenterScreen(),
+      },
+      {
+        'icon': Icons.bar_chart,
+        'label': 'View Reports',
+        'screen': const ReportsDashboardScreen(),
+      },
       {'icon': Icons.receipt_long, 'label': 'Bills', 'color': Colors.blue},
       {'icon': Icons.savings, 'label': 'GSave', 'color': Colors.blue},
       {'icon': Icons.shield, 'label': 'GInsure', 'color': Colors.blue},
@@ -133,23 +155,23 @@ class DashboardScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
         ],
       ),
+
       // Shift upwards to overlap slightly with the header comfortably if desired,
-      // BUT for this fix, we will keep it simple and clean below the header 
-      // as per "overlap issues" complaint, explicitly separating them visually 
-      // or using negative margin carefully. 
+      // BUT for this fix, we will keep it simple and clean below the header
+      // as per "overlap issues" complaint, explicitly separating them visually
+      // or using negative margin carefully.
       // Let's use negative margin to create the "floating card" effect CORRECTLY.
-      // transform: Matrix4.translationValues(0, -20, 0), 
+      // transform: Matrix4.translationValues(0, -20, 0),
       // actually, let's keep it clean separate first as per user request to fix "overlap".
       // If they want the floating card, they can ask, but "overlap is broken" implies
       // we should maybe just separate them or make sure it fits.
       // I will put it simply below for now to guarantee no broken overlap.
-      
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -167,7 +189,9 @@ class DashboardScreen extends StatelessWidget {
               if (item.containsKey('screen')) {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => item['screen'] as Widget),
+                  MaterialPageRoute(
+                    builder: (context) => item['screen'] as Widget,
+                  ),
                 );
               }
             },
@@ -182,7 +206,7 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   child: Icon(
                     item['icon'],
-                    color: const Color(0xFF0052CC), 
+                    color: const Color(0xFF0052CC),
                     size: 22,
                   ),
                 ),
@@ -190,7 +214,10 @@ class DashboardScreen extends StatelessWidget {
                 Text(
                   item['label'],
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w500,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.visible,
                 ),
@@ -222,7 +249,10 @@ class DashboardScreen extends StatelessWidget {
           if (action.isNotEmpty)
             TextButton(
               onPressed: () {},
-              child: Text(action, style: const TextStyle(color: Color(0xFF0052CC))),
+              child: Text(
+                action,
+                style: const TextStyle(color: Color(0xFF0052CC)),
+              ),
             ),
         ],
       ),
