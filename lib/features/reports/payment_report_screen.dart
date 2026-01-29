@@ -12,12 +12,14 @@ class PaymentReportScreen extends StatelessWidget {
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: SupabaseService.getAllPaymentsWithDetails(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData)
+          if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
+          }
 
           final rows = snapshot.data!;
-          if (rows.isEmpty)
+          if (rows.isEmpty) {
             return const Center(child: Text('No payments recorded.'));
+          }
 
           // Calculate total
           final total = rows.fold<double>(

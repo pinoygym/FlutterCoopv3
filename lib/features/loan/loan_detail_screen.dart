@@ -27,10 +27,12 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
       await SupabaseService.updateLoan(widget.loanId, updates);
       if (mounted) setState(() {}); // Refresh UI
     } catch (e) {
-      if (mounted)
+    } catch (e) {
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     }
   }
 
@@ -48,10 +50,11 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
         ).showSnackBar(const SnackBar(content: Text('Payment Recorded')));
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     }
   }
 
@@ -92,11 +95,13 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
       body: FutureBuilder<Map<String, dynamic>>(
         future: SupabaseService.getLoan(widget.loanId),
         builder: (context, snapshot) {
-          if (!snapshot.hasData)
+          if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
+          }
           // Handle error or empty
-          if (snapshot.hasError)
+          if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
+          }
 
           final loan = snapshot.data!;
           final member = loan['members'] ?? {'name': 'Unknown'};

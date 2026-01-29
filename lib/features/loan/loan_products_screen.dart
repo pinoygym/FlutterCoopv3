@@ -98,12 +98,14 @@ class _LoanProductsScreenState extends State<LoanProductsScreen> {
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: SupabaseService.getLoanProducts(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData)
+          if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
+          }
 
           final products = snapshot.data!;
-          if (products.isEmpty)
+          if (products.isEmpty) {
             return const Center(child: Text('No loan products defined.'));
+          }
 
           return ListView.builder(
             itemCount: products.length,

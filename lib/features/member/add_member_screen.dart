@@ -81,18 +81,14 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
       if (widget.member != null) {
         // Update existing member
-        // Update existing member
-
-        final response = await client
+        await client
             .from('members')
             .update(data)
             .eq('id', widget.member!['id'])
             .select();
       } else {
         // Insert new member
-        // Insert new member
-
-        final response = await client.from('members').insert(data).select();
+        await client.from('members').insert(data).select();
       }
 
       if (mounted) {

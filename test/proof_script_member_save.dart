@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 // Proof Script: Member Save Functionality Test
 // This script demonstrates the member save functionality improvements
 //

@@ -12,15 +12,17 @@ class CollectionReportScreen extends StatelessWidget {
         future:
             SupabaseService.getLoans(), // Helper method fetching all loans with members
         builder: (context, snapshot) {
-          if (!snapshot.hasData)
+          if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
+          }
 
           final allLoans = snapshot.data!;
           // Filter for active loans in memory (or add separate API method)
           final rows = allLoans.where((l) => l['status'] == 'ACTIVE').toList();
 
-          if (rows.isEmpty)
+          if (rows.isEmpty) {
             return const Center(child: Text('No active loans for collection.'));
+          }
 
           return ListView.builder(
             itemCount: rows.length,
