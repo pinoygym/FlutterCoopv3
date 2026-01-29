@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:drift/drift.dart' as drift;
-import '../../database/schema.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'project_list_screen.dart';
 import 'proposal_list_screen.dart';
 
@@ -30,8 +28,8 @@ class _CoopCenterScreenState extends State<CoopCenterScreen> with SingleTickerPr
           controller: _tabController,
           tabs: const [
             Tab(text: 'Projects', icon: Icon(Icons.work)),
-            Tab(text: 'Tasks', icon: Icon(Icons.check_box)), // Placeholder for task board
-            Tab(text: 'Proposals', icon: Icon(Icons.how_to_vote)), // Placeholder for proposals
+            Tab(text: 'Tasks', icon: Icon(Icons.check_box)),
+            Tab(text: 'Proposals', icon: Icon(Icons.how_to_vote)),
           ],
         ),
       ),
@@ -39,9 +37,7 @@ class _CoopCenterScreenState extends State<CoopCenterScreen> with SingleTickerPr
         controller: _tabController,
         children: [
           const ProjectListScreen(),
-          // Global Task List - Reusing ProjectDetailScreen's task logic but for all tasks
-          // For now, let's just make a simple global task list
-          _GlobalTaskList(), 
+          _GlobalTaskList(),
           const ProposalListScreen(),
         ],
       ),
@@ -52,36 +48,114 @@ class _CoopCenterScreenState extends State<CoopCenterScreen> with SingleTickerPr
 class _GlobalTaskList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final database = Provider.of<AppDatabase>(context);
-    return StreamBuilder<List<drift.TypedResult>>(
-      stream: (database.select(database.tasks))
-        .join([
-          drift.leftOuterJoin(database.members, database.members.id.equalsExp(database.tasks.assigneeId)),
-          drift.innerJoin(database.projects, database.projects.id.equalsExp(database.tasks.projectId)),
-        ])
-        .watch(),
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: Supabase.instance.client
+          .from('tasks')
+          .stream(primaryKey: ['id'])
+          .order('created_at', ascending: false),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-        final rows = snapshot.data!;
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
         
-        if (rows.isEmpty) return const Center(child: Text('No tasks found'));
+        if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        }
 
-        return ListView.builder(
-          itemCount: rows.length,
-          itemBuilder: (context, index) {
-            final row = rows[index];
-            final task = row.readTable(database.tasks);
-            final member = row.readTableOrNull(database.members);
-            final project = row.readTable(database.projects);
+        final tasks = snapshot.data ?? [];
+        
+        if (tasks.isEmpty) {
+          return const Center(child: Text('No tasks found'));
+        }
 
-            return ListTile(
-              title: Text(task.title),
-              subtitle: Text('${project.title} • ${member?.name ?? 'Unassigned'}'),
-              trailing: Checkbox(value: task.status == 'DONE', onChanged: (v) {}),
+        return FutureBuilder<List<Map<String, dynamic>>>(
+          future: _enrichTasksWithRelations(tasks),
+          builder: (context, enrichedSnapshot) {
+            if (!enrichedSnapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final enrichedTasks = enrichedSnapshot.data!;
+
+            return ListView.builder(
+              itemCount: enrichedTasks.length,
+              itemBuilder: (context, index) {
+                final task = enrichedTasks[index];
+                final assigneeName = task['assignee_name'] as String? ?? 'Unassigned';
+                final projectTitle = task['project_title'] as String? ?? 'Unknown Project';
+                final status = task['status'] as String? ?? 'TODO';
+
+                return Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: ListTile(
+                    title: Text(task['title'] as String? ?? 'Untitled Task'),
+                    subtitle: Text('$projectTitle • $assigneeName'),
+                    trailing: Checkbox(
+                      value: status == 'DONE',
+                      onChanged: (value) async {
+                        try {
+                          await Supabase.instance.client
+                              .from('tasks')
+                              .update({'status': value == true ? 'DONE' : 'TODO'})
+                              .eq('id', task['id']);
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error updating task: $e')),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ),
+                );
+              },
             );
           },
         );
       },
     );
+  }
+
+  Future<List<Map<String, dynamic>>> _enrichTasksWithRelations(List<Map<String, dynamic>> tasks) async {
+    final enrichedTasks = <Map<String, dynamic>>[];
+
+    for (final task in tasks) {
+      final enrichedTask = Map<String, dynamic>.from(task);
+
+      // Fetch assignee if exists
+      if (task['assignee_id'] != null) {
+        try {
+          final assignee = await Supabase.instance.client
+              .from('members')
+              .select('name')
+              .eq('id', task['assignee_id'])
+              .maybeSingle();
+          
+          enrichedTask['assignee_name'] = assignee?['name'];
+        } catch (e) {
+          enrichedTask['assignee_name'] = 'Unknown';
+        }
+      }
+
+      // Fetch project
+      if (task['project_id'] != null) {
+        try {
+          final project = await Supabase.instance.client
+              .from('projects')
+              .select('title')
+              .eq('id', task['project_id'])
+              .maybeSingle();
+          
+          enrichedTask['project_title'] = project?['title'];
+        } catch (e) {
+          enrichedTask['project_title'] = 'Unknown Project';
+        }
+      }
+
+      enrichedTasks.add(enrichedTask);
+    }
+
+    return enrichedTasks;
   }
 }

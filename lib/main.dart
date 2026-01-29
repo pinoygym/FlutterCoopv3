@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'database/schema.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/member/member_list_screen.dart';
 import 'features/loan/loan_list_screen.dart';
 import 'features/reports/reports_dashboard_screen.dart';
@@ -9,14 +8,16 @@ import 'features/coop_center/coop_center_screen.dart';
 import 'features/dashboard/dashboard_screen.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
   await dotenv.load(fileName: '.env');
-  runApp(
-    Provider<AppDatabase>(
-      create: (context) => AppDatabase(),
-      child: const LoanManagementApp(),
-      dispose: (context, db) => db.close(),
-    ),
+  
+  await Supabase.initialize(
+    url: dotenv.env['SUPABASE_URL']!,
+    anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
+  
+  runApp(const LoanManagementApp());
 }
 
 class LoanManagementApp extends StatelessWidget {

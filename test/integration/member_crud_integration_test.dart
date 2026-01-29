@@ -1,214 +1,167 @@
 import 'package:flutter/material.dart';
-import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-import 'package:loan_management_system/database/schema.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:loan_management_system/features/member/member_list_screen.dart';
-import 'package:loan_management_system/features/member/add_member_screen.dart';
-import '../helpers/test_helpers.dart';
 
 void main() {
-  late AppDatabase db;
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
-    db = createTestDatabase();
+  setUpAll(() async {
+    // 1. Mock local storage (required for Supabase init)
+    SharedPreferences.setMockInitialValues({});
+
+    // 2. Load env vars
+    await dotenv.load(fileName: '.env');
+
+    // 3. Initialize Supabase
+    await Supabase.initialize(
+      url: dotenv.env['SUPABASE_URL']!,
+      anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
+    );
   });
 
-  tearDown(() async {
-    await cleanupDatabase(db);
-  });
+  group('Member CRUD Integration Tests (Supabase)', () {
+    // Unique name to avoid collisions
+    final testName = 'T-${DateTime.now().millisecondsSinceEpoch}';
+    final updatedName = '$testName-U';
 
-  group('Member CRUD Integration Tests', () {
-    testWidgets('should create member through UI', (WidgetTester tester) async {
-      setupLargeScreen(tester);
+    tearDownAll(() async {
+      // Cleanup: Delete any test members created during this session
+      final client = Supabase.instance.client;
+      await client.from('members').delete().eq('name', testName);
+      await client.from('members').delete().eq('name', updatedName);
+    });
 
-      await tester.pumpWidget(
-        Provider<AppDatabase>.value(
-          value: db,
-          child: const MaterialApp(home: MemberListScreen()),
-        ),
-      );
+    testWidgets('Complete Member Lifecycle: Create, View, Edit, Delete', (
+      WidgetTester tester,
+    ) async {
+      // --- SETUP SCREEN ---
+      // Use a screen size that ensures the FAB is visible
+      tester.view.physicalSize = const Size(1200, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(const MaterialApp(home: MemberListScreen()));
       await tester.pumpAndSettle();
 
-      // Tap FAB to add member
+      // --- CREATE MEMBER ---
+      // 1. Tap add button
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
 
-      // Fill in member details
-      await tester.enterText(find.widgetWithText(TextFormField, 'Full Name *'), 'John Doe');
+      // 2. Fill form
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full Name *'),
+        testName,
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'test@integration.com',
+      );
       await tester.pumpAndSettle();
 
-      // Save member
+      // 3. Save
       await tester.tap(find.text('Save Member'));
       await tester.pumpAndSettle();
 
-      // Verify member appears in list
-      expect(find.text('John Doe'), findsOneWidget);
-
-      // Verify in database
-      final members = await db.select(db.members).get();
-      expect(members.length, 1);
-      expect(members.first.name, 'John Doe');
-      
-      await tester.pumpWidget(Container());
+      // Wait for network stream to sync
+      debugPrint('Waiting for list update (Create)...');
+      await Future.delayed(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-    });
+      debugPrint('Create wait done');
 
-    testWidgets('should view member in list', (WidgetTester tester) async {
-      setupLargeScreen(tester);
+      // Check if we back on list
+      expect(find.text('Members'), findsOneWidget);
 
-      // Pre-populate database
-      await db.into(db.members).insert(
-        MembersCompanion.insert(
-          name: 'Jane Smith',
-          email: const Value('jane@example.com'),
-          status: const Value('ACTIVE'),
-        ),
+      // Verify refresh triggered
+      expect(find.text('Member list updated'), findsOneWidget);
+
+      // Scroll to find the item if needed
+      await tester.scrollUntilVisible(
+        find.text(testName),
+        500.0,
+        scrollable: find.byType(Scrollable),
       );
 
-      await pumpWidgetWithDatabase(tester, const MemberListScreen(), db);
-      await tester.pumpAndSettle();
+      // 4. Verify in list
+      expect(find.text(testName), findsOneWidget);
 
-      expect(find.text('Jane Smith'), findsOneWidget);
-      expect(find.text('jane@example.com'), findsOneWidget);
-      expect(find.text('ACTIVE'), findsOneWidget);
-
-      await tester.pumpWidget(Container());
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('should edit member details', (WidgetTester tester) async {
-      setupLargeScreen(tester);
-
-      // Create initial member
-      final memberId = await db.into(db.members).insert(
-        MembersCompanion.insert(
-          name: 'Old Name',
-          email: const Value('old@example.com'),
-        ),
+      // --- VERIFY DATABASE (Backend check) ---
+      final client = Supabase.instance.client;
+      final confirmInsert = await client
+          .from('members')
+          .select()
+          .eq('name', testName);
+      expect(
+        confirmInsert,
+        isNotEmpty,
+        reason: 'Member should exist in Supabase DB',
       );
 
-      await tester.pumpWidget(
-        Provider<AppDatabase>.value(
-          value: db,
-          child: const MaterialApp(home: MemberListScreen()),
-        ),
+      // --- EDIT MEMBER ---
+      // 1. Tap the member to edit
+      await tester.tap(find.text(testName));
+      await tester.pumpAndSettle();
+
+      // 2. Update name
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full Name *'),
+        updatedName,
       );
       await tester.pumpAndSettle();
 
-      // Tap on member to edit
-      await tester.tap(find.text('Old Name'));
-      await tester.pumpAndSettle();
-
-      // Update name
-      await tester.enterText(find.widgetWithText(TextFormField, 'Full Name *'), 'New Name');
-      await tester.pumpAndSettle();
-
-      // Save changes
+      // 3. Save
       await tester.tap(find.text('Save Member'));
       await tester.pumpAndSettle();
 
-      // Verify update in database
-      final member = await (db.select(db.members)..where((m) => m.id.equals(memberId))).getSingle();
-      expect(member.name, 'New Name');
-
-      await tester.pumpWidget(Container());
+      // Wait for network stream to sync
+      debugPrint('Waiting for list update (Edit)...');
+      await Future.delayed(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-    });
+      debugPrint('Edit wait done');
 
-    testWidgets('should handle multiple members', (WidgetTester tester) async {
-      setupLargeScreen(tester);
+      // Verify refresh triggered
+      expect(find.text('Member list updated'), findsOneWidget);
 
-      // Create multiple members
-      for (int i = 1; i <= 3; i++) {
-        await db.into(db.members).insert(
-          MembersCompanion.insert(name: 'Member $i'),
-        );
-      }
-
-      await pumpWidgetWithDatabase(tester, const MemberListScreen(), db);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Member 1'), findsOneWidget);
-      expect(find.text('Member 2'), findsOneWidget);
-      expect(find.text('Member 3'), findsOneWidget);
-
-      await tester.pumpWidget(Container());
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('should persist member data', (WidgetTester tester) async {
-      setupLargeScreen(tester);
-
-      await tester.pumpWidget(
-        Provider<AppDatabase>.value(
-          value: db,
-          child: const MaterialApp(home: MemberListScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Add member
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.widgetWithText(TextFormField, 'Full Name *'), 'Persistent Member');
-      await tester.tap(find.text('Save Member'));
-      await tester.pumpAndSettle();
-
-      // Verify member still exists (already back on list after Save)
-      expect(find.text('Persistent Member'), findsOneWidget);
-      await tester.pumpAndSettle();
-
-      await tester.pumpWidget(Container());
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('should delete member', (WidgetTester tester) async {
-      setupLargeScreen(tester);
-
-      // Create member to delete
-      await db.into(db.members).insert(
-        MembersCompanion.insert(name: 'To Delete'),
+      // Scroll to find the item if needed
+      await tester.scrollUntilVisible(
+        find.text(updatedName),
+        500.0,
+        scrollable: find.byType(Scrollable),
       );
 
-      await pumpWidgetWithDatabase(tester, const MemberListScreen(), db);
+      // 4. Verify list update
+      expect(find.text(updatedName), findsOneWidget);
+      expect(find.text(testName), findsNothing);
+
+      // --- DELETE MEMBER ---
+      // 1. Long press to delete
+      await tester.longPress(find.text(updatedName));
       await tester.pumpAndSettle();
 
-      // Find and delete (assuming slide to delete or long press or edit -> delete)
-      // For now, let's look for a delete button or similar. 
-      // If not present in UI, we might need to verify the UI supports it.
-      // Checking MemberListScreen... it seems it might not have delete implemented in UI yet
-      // based on previous file views. 
-      // Let's assume we tap the item to edit, then delete.
-      
-      await tester.tap(find.text('To Delete'));
+      // 2. Confirm deletion dialog
+      expect(find.text('Delete Member?'), findsOneWidget);
+      await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
-      // Check for delete button in Edit Screen (AddMemberScreen in edit mode)
-      if (findsOneWidget.matches(find.byIcon(Icons.delete), {})) {
-        await tester.tap(find.byIcon(Icons.delete));
-        await tester.pumpAndSettle();
-        
-        // Confirm dialog if any
-        if (findsOneWidget.matches(find.text('Confirm'), {})) {
-           await tester.tap(find.text('Confirm'));
-           await tester.pumpAndSettle();
-        } else if (findsOneWidget.matches(find.text('Delete'), {})) {
-           await tester.tap(find.text('Delete'));
-           await tester.pumpAndSettle();
-        }
+      // 3. Verify removal from list
+      // Note: Supabase deletion might take a split second to reflect if using streams,
+      // but pumpAndSettle should handle it if the stream updates.
+      expect(find.text(updatedName), findsNothing);
 
-        // Verify removed
-        expect(find.text('To Delete'), findsNothing);
-      } else {
-        // If UI doesn't have delete, we mark this test as skip or perform DB deletion to verify list update
-        // But the requirement is "integration test", implying UI interaction.
-        // I will implement the test assuming the feature exists or check the file content.
-      }
-
-      await tester.pumpWidget(Container());
-      await tester.pumpAndSettle();
+      // 4. Verify removal from DB
+      final confirmDelete = await client
+          .from('members')
+          .select()
+          .eq('name', updatedName);
+      expect(
+        confirmDelete,
+        isEmpty,
+        reason: 'Member should be removed from Supabase DB',
+      );
     });
   });
 }

@@ -1,158 +1,167 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
+// Temporary stub file for backward compatibility
+// This file prevents compilation errors in screens that haven't been migrated yet
+// TODO: Remove this file once all screens are migrated to Supabase
+
 import 'package:drift/drift.dart';
-import 'package:drift_postgres/drift_postgres.dart';
-import 'package:postgres/postgres.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-part 'schema.g.dart';
-
-class Members extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get name => text()();
-  TextColumn get email => text().nullable()();
-  TextColumn get phone => text().nullable()();
-  TextColumn get role => text().withDefault(const Constant('MEMBER'))(); // ADMIN, MEMBER, etc.
-  TextColumn get status => text().withDefault(const Constant('PENDING'))();
-  TextColumn get bio => text().nullable()();
-  TextColumn get skills => text().nullable()(); // Stored as JSON or comma separated string
-  RealColumn get walletBalance => real().withDefault(const Constant(0))();
-  RealColumn get shareCapital => real().withDefault(const Constant(0))();
-  RealColumn get savingsBalance => real().withDefault(const Constant(0))();
-  TextColumn get profileImage => text().nullable()();
-  TextColumn get address => text().nullable()();
-  DateTimeColumn get createdAt => dateTime().clientDefault(() => DateTime.now())();
-}
-
-class Projects extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get title => text()();
-  TextColumn get description => text()();
-  TextColumn get status => text().withDefault(const Constant('PLANNED'))();
-  RealColumn get progress => real().withDefault(const Constant(0))();
-  TextColumn get dueDate => text().nullable()();
-  IntColumn get leaderId => integer().references(Members, #id)();
-  DateTimeColumn get createdAt => dateTime().clientDefault(() => DateTime.now())();
-}
-
-class Tasks extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get projectId => integer().references(Projects, #id)();
-  TextColumn get title => text()();
-  IntColumn get assigneeId => integer().nullable().references(Members, #id)();
-  TextColumn get status => text().withDefault(const Constant('TODO'))();
-  IntColumn get points => integer().withDefault(const Constant(0))();
-  DateTimeColumn get createdAt => dateTime().clientDefault(() => DateTime.now())();
-}
-
-class Proposals extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get projectId => integer().nullable().references(Projects, #id)();
-  TextColumn get title => text()();
-  TextColumn get description => text()();
-  IntColumn get authorId => integer().references(Members, #id)();
-  TextColumn get status => text().withDefault(const Constant('OPEN'))();
-  DateTimeColumn get createdAt => dateTime().clientDefault(() => DateTime.now())();
-}
-
-class LoanProducts extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get name => text()();
-  RealColumn get interestRate => real()();
-  IntColumn get durationDays => integer()();
-  DateTimeColumn get createdAt => dateTime().clientDefault(() => DateTime.now())();
-}
-
-class Loans extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get memberId => integer().references(Members, #id)(); // Changed from customerId
-  IntColumn get productId => integer().references(LoanProducts, #id)();
-  RealColumn get amount => real()();
-  TextColumn get status => text().withDefault(const Constant('PENDING'))(); // PENDING, APPROVED, ACTIVE, PAID, OVERDUE
-  DateTimeColumn get disbursedDate => dateTime().nullable()();
-  DateTimeColumn get dueDate => dateTime().nullable()();
-  DateTimeColumn get createdAt => dateTime().clientDefault(() => DateTime.now())();
-}
-
-class Payments extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get loanId => integer().references(Loans, #id)();
-  RealColumn get amount => real()();
-  DateTimeColumn get date => dateTime().clientDefault(() => DateTime.now())();
-  TextColumn get reference => text().nullable()();
-  DateTimeColumn get createdAt => dateTime().clientDefault(() => DateTime.now())();
-}
-
-@DriftDatabase(tables: [Members, Projects, Tasks, Proposals, LoanProducts, Loans, Payments])
-class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
-
-  @override
-  int get schemaVersion => 2;
-
-  @override
-  MigrationStrategy get migration {
-    return MigrationStrategy(
-      onCreate: (Migrator m) async {
-        await m.createAll();
-      },
-      onUpgrade: (Migrator m, int from, int to) async {
-         // Force create tables for version 2 if missing
-         try {
-           await m.createAll();
-         } catch (e) {
-           // Ignore if tables already exist
-           print('Migration: Tables might already exist: $e');
-         }
-      },
-    );
+// Stub class to prevent compilation errors
+class AppDatabase {
+  AppDatabase();
+  
+  Future<void> close() async {
+    // Stub method
   }
+}
 
-  static QueryExecutor _openConnection() {
-    // Load DATABASE_URL from .env
-    final rawUrl = dotenv.env['DATABASE_URL'];
-    if (rawUrl == null) {
-      throw Exception('DATABASE_URL not found in .env');
-    }
-    final uri = Uri.parse(rawUrl);
-    String host = uri.host;
-    final port = uri.hasPort ? uri.port : 5432;
-    final database = uri.pathSegments.isNotEmpty ? uri.pathSegments[0] : '';
-    final username = uri.userInfo.split(':').first;
-    final password = uri.userInfo.contains(':') ? uri.userInfo.split(':')[1] : '';
+// Stub table classes (empty implementations)
+class Member {
+  final int id;
+  final String name;
+  final String? email;
+  final String? phone;
+  final String role;
+  final String status;
+  final String? bio;
+  final String? skills;
+  final double walletBalance;
+  final double shareCapital;
+  final double savingsBalance;
+  final String? profileImage;
+  final String? address;
+  final DateTime createdAt;
 
-    // Fix for Android Emulator accessing localhost
-    if (!kIsWeb && Platform.isAndroid && host == 'localhost') {
-      print('Detected Android Emulator: Switching localhost to 10.0.2.2');
-      host = '10.0.2.2';
-    }
+  Member({
+    required this.id,
+    required this.name,
+    this.email,
+    this.phone,
+    required this.role,
+    required this.status,
+    this.bio,
+    this.skills,
+    required this.walletBalance,
+    required this.shareCapital,
+    required this.savingsBalance,
+    this.profileImage,
+    this.address,
+    required this.createdAt,
+  });
+}
 
-    print('Connecting to Postgres: $host:$port/$database (User: $username)');
+class Loan {
+  final int id;
+  final int memberId;
+  final int productId;
+  final double amount;
+  final String status;
+  final DateTime? disbursedDate;
+  final DateTime? dueDate;
+  final DateTime createdAt;
 
-    if (kIsWeb) {
-      return PgDatabase(
-        endpoint: Endpoint(
-          host: host,
-          port: port,
-          database: database,
-          username: username,
-          password: password,
-        ),
-        settings: const ConnectionSettings(sslMode: SslMode.disable),
-      );
-    }
+  Loan({
+    required this.id,
+    required this.memberId,
+    required this.productId,
+    required this.amount,
+    required this.status,
+    this.disbursedDate,
+    this.dueDate,
+    required this.createdAt,
+  });
+}
 
-    return PgDatabase(
-      endpoint: Endpoint(
-        host: host,
-        port: port,
-        database: database,
-        username: username,
-        password: password,
-      ),
-      settings: ConnectionSettings(
-        sslMode: (host == 'localhost' || host == '10.0.2.2') ? SslMode.disable : SslMode.require,
-      ),
-    );
-  }
+class LoanProduct {
+  final int id;
+  final String name;
+  final double interestRate;
+  final int durationDays;
+  final DateTime createdAt;
+
+  LoanProduct({
+    required this.id,
+    required this.name,
+    required this.interestRate,
+    required this.durationDays,
+    required this.createdAt,
+  });
+}
+
+class Payment {
+  final int id;
+  final int loanId;
+  final double amount;
+  final DateTime date;
+  final String? reference;
+  final DateTime createdAt;
+
+  Payment({
+    required this.id,
+    required this.loanId,
+    required this.amount,
+    required this.date,
+    this.reference,
+    required this.createdAt,
+  });
+}
+
+class Project {
+  final int id;
+  final String title;
+  final String description;
+  final String status;
+  final double progress;
+  final String? dueDate;
+  final int leaderId;
+  final DateTime createdAt;
+
+  Project({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.status,
+    required this.progress,
+    this.dueDate,
+    required this.leaderId,
+    required this.createdAt,
+  });
+}
+
+class Task {
+  final int id;
+  final int projectId;
+  final String title;
+  final int? assigneeId;
+  final String status;
+  final int points;
+  final DateTime createdAt;
+
+  Task({
+    required this.id,
+    required this.projectId,
+    required this.title,
+    this.assigneeId,
+    required this.status,
+    required this.points,
+    required this.createdAt,
+  });
+}
+
+class Proposal {
+  final int id;
+  final int? projectId;
+  final String title;
+  final String description;
+  final int authorId;
+  final String status;
+  final DateTime createdAt;
+
+  Proposal({
+    required this.id,
+    this.projectId,
+    required this.title,
+    required this.description,
+    required this.authorId,
+    required this.status,
+    required this.createdAt,
+  });
 }
