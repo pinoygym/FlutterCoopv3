@@ -210,7 +210,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 // Handle navigation based on index
                 switch (index) {
                   case 0:
-                    // Currently on Dashboard, maybe refresh?
+                    // Currently on Home, maybe refresh?
                     _loadStats();
                     break;
                   case 1:
@@ -251,7 +251,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               items: const [
                 BottomNavigationBarItem(
                   icon: Icon(Icons.dashboard),
-                  label: 'Dashboard',
+                  label: 'Home',
                 ),
                 BottomNavigationBarItem(
                   icon: Icon(Icons.people),
@@ -334,7 +334,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           _buildNavItem(
             context,
             Icons.dashboard,
-            'Dashboard',
+            'Home',
             isActive: true,
             onTap: () {},
           ),
