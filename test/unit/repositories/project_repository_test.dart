@@ -18,11 +18,17 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     repository = ProjectRepository(client: mockClient);
 
+    registerFallbackValue((dynamic _) {});
+    registerFallbackValue(StackTrace.empty);
+
     when(() => mockClient.from(any())).thenReturn(mockQueryBuilder);
     when(
       () => mockQueryBuilder.select(any()),
     ).thenReturn(mockFilterBuilderList);
     when(() => mockQueryBuilder.select()).thenReturn(mockFilterBuilderList);
+    when(
+      () => mockQueryBuilder.insert(any()),
+    ).thenAnswer((_) => mockFilterBuilderList);
     when(
       () => mockFilterBuilderList.order(
         any(),
@@ -38,6 +44,18 @@ void main() {
     when(
       () => mockFilterBuilderList.eq(any(), any()),
     ).thenReturn(mockFilterBuilderList);
+
+    when(
+      () => mockFilterBuilderList.then(any(), onError: any(named: 'onError')),
+    ).thenAnswer((invocation) {
+      final callback = invocation.positionalArguments[0] as dynamic;
+      return Future.value(callback([]));
+    });
+
+    when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
+      final callback = invocation.positionalArguments[0] as dynamic;
+      return Future.value(callback([]));
+    });
   });
 
   group('ProjectRepository', () {
@@ -60,7 +78,6 @@ void main() {
 
     test('createProject calls insert', () async {
       final newProject = {'name': 'New Project'};
-      when(() => mockQueryBuilder.insert(any())).thenAnswer((_) async => []);
 
       await repository.createProject(newProject);
 

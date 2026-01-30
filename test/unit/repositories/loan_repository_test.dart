@@ -34,6 +34,22 @@ void main() {
     when(
       () => mockFilterBuilderList.or(any()),
     ).thenReturn(mockFilterBuilderList);
+
+    when(
+      () => mockQueryBuilder.insert(any()),
+    ).thenAnswer((_) => mockFilterBuilderList);
+
+    when(
+      () => mockFilterBuilderList.then(any(), onError: any(named: 'onError')),
+    ).thenAnswer((invocation) {
+      final callback = invocation.positionalArguments[0] as dynamic;
+      return Future.value(callback([]));
+    });
+
+    when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
+      final callback = invocation.positionalArguments[0] as dynamic;
+      return Future.value(callback([]));
+    });
   });
 
   group('LoanRepository', () {
@@ -56,7 +72,6 @@ void main() {
 
     test('createLoan calls insert', () async {
       final newLoan = {'amount': 1000.0, 'member_id': 1};
-      when(() => mockQueryBuilder.insert(any())).thenAnswer((_) async => []);
 
       await repository.createLoan(newLoan);
 
