@@ -17,9 +17,20 @@ class MockGoTrueClient extends Mock implements GoTrueClient {}
 class MockUser extends Mock implements User {}
 
 class MockPostgrestFilterBuilderList extends Mock
-    implements
-        PostgrestFilterBuilder<List<Map<String, dynamic>>>,
-        Future<List<Map<String, dynamic>>> {}
+    implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {
+  // Explicit override to ensure mocktail handles it correctly
+  /*
+  @override
+  Future<R> then<R>(
+      FutureOr<R> Function(List<Map<String, dynamic>> value) onValue,
+      {Function? onError}) {
+    return super.noSuchMethod(
+      Invocation.method(#then, [onValue], {#onError: onError}),
+      returnValue: Future<R>.value(),
+    );
+  }
+  */
+}
 
 class MockPostgrestFilterBuilderMap extends Mock
     implements
