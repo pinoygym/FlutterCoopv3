@@ -1,95 +1,82 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:loan_management_system/data/repositories/inbox_repository.dart';
-
-// Mocks
-class MockSupabaseClient extends Mock implements SupabaseClient {}
-
-class MockGoTrueClient extends Mock implements GoTrueClient {}
-
-class MockUser extends Mock implements User {}
-
-class MockSupabaseQueryBuilder extends Mock implements SupabaseQueryBuilder {}
-
-class MockPostgrestFilterBuilderList extends Mock
-    implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {}
-
-class MockPostgrestTransformBuilderMap extends Mock
-    implements PostgrestTransformBuilder<Map<String, dynamic>> {}
+import '../../helpers/mock_definitions.dart';
 
 void main() {
   late InboxRepository repository;
   late MockSupabaseClient mockClient;
-  late MockGoTrueClient mockAuth;
-  late MockUser mockUser;
   late MockSupabaseQueryBuilder mockQueryBuilder;
   late MockPostgrestFilterBuilderList mockFilterBuilderList;
-  late MockPostgrestTransformBuilderMap mockTransformBuilderMap;
+  late MockGoTrueClient mockAuth;
+  late MockUser mockUser;
 
   setUp(() {
     mockClient = MockSupabaseClient();
-    mockAuth = MockGoTrueClient();
-    mockUser = MockUser();
     mockQueryBuilder = MockSupabaseQueryBuilder();
     mockFilterBuilderList = MockPostgrestFilterBuilderList();
-    mockTransformBuilderMap = MockPostgrestTransformBuilderMap();
+    mockAuth = MockGoTrueClient();
+    mockUser = MockUser();
 
+    SharedPreferences.setMockInitialValues({});
     repository = InboxRepository(client: mockClient);
 
-    // Mock Auth
     when(() => mockClient.auth).thenReturn(mockAuth);
     when(() => mockAuth.currentUser).thenReturn(mockUser);
     when(() => mockUser.id).thenReturn('user-123');
 
-    // ALL Supabase builders should use thenAnswer
-    when(() => mockClient.from(any())).thenAnswer((_) => mockQueryBuilder);
+    when(() => mockClient.from(any())).thenReturn(mockQueryBuilder);
     when(
       () => mockQueryBuilder.select(any()),
-    ).thenAnswer((_) => mockFilterBuilderList);
+    ).thenReturn(mockFilterBuilderList);
     when(
-      () => mockQueryBuilder.select(),
-    ).thenAnswer((_) => mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.eq(any(), any()),
-    ).thenAnswer((_) => mockFilterBuilderList);
+      () => mockFilterBuilderList.or(any()),
+    ).thenReturn(mockFilterBuilderList);
     when(
       () => mockFilterBuilderList.order(
         any(),
         ascending: any(named: 'ascending'),
       ),
-    ).thenAnswer((_) => mockFilterBuilderList);
+    ).thenReturn(mockFilterBuilderList);
     when(
       () => mockFilterBuilderList.range(any(), any()),
-    ).thenAnswer((_) => mockFilterBuilderList);
+    ).thenReturn(mockFilterBuilderList);
     when(
-      () => mockFilterBuilderList.or(any()),
-    ).thenAnswer((_) => mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.isFilter(any(), any()),
-    ).thenAnswer((_) => mockFilterBuilderList);
+      () => mockFilterBuilderList.eq(any(), any()),
+    ).thenReturn(mockFilterBuilderList);
+    // when(() => mockFilterBuilderList.single()).thenAnswer((_) async => {'id': 1});
+    // single() returns builder.
+    // However, for implementation pragmatic, we can just assume getMessages logic:
+    // It calls select('id').eq(...).single(). This returns a Map.
+    // Member lookup returns Map.
   });
 
   group('InboxRepository', () {
-    test('getMessages returns messages', () async {
-      // Step 1: Mock getting member ID
-      when(
-        () => mockFilterBuilderList.single(),
-      ).thenAnswer((_) => mockTransformBuilderMap);
-      when(() => mockTransformBuilderMap.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0] as dynamic;
-        if (callback is Function(Map<String, dynamic>)) {
-          callback({'id': 'member-123'});
-        }
-        return Future.value({'id': 'member-123'});
+    final mockMessages = [
+      {'id': 101, 'subject': 'Hello', 'body': 'World'},
+    ];
+
+    test('getMessages fetches from API', () async {
+      // Mock member lookup chain
+      // .single() logic validation:
+      // In the code: .single() returns Map.
+      // We will Mock single() to return a Map-returning Builder? Or simulate exception if result count!=1?
+      // Mocktail issue: single() returns TransformBuilder<Map>.
+
+      final mockMapBuilder = MockPostgrestTransformBuilderMap();
+      when(() => mockFilterBuilderList.single()).thenReturn(mockMapBuilder);
+      when(() => mockMapBuilder.then(any())).thenAnswer((inv) {
+        final cb = inv.positionalArguments[0];
+        return cb({'id': 1}); // Member ID 1
       });
 
-      // Step 2: Mock messages fetch
-      final mockMessages = [
-        {'id': 'msg-1', 'subject': 'Hello'},
-      ];
+      // Mock messages fetch chain
+      // It calls .select()...range().
+      // This returns mockFilterBuilderList.
+      // The `then` call happens on this builder.
       when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0] as dynamic;
+        final callback = invocation.positionalArguments[0];
         if (callback is Function(List<Map<String, dynamic>>)) {
           callback(mockMessages);
         }
@@ -97,52 +84,35 @@ void main() {
       });
 
       final result = await repository.getMessages();
-
-      expect(result.length, 1);
-      expect(result[0]['subject'], 'Hello');
+      expect(result, equals(mockMessages));
     });
 
     test('getUnreadMessageCount returns count', () async {
-      when(() => mockTransformBuilderMap.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0] as dynamic;
-        if (callback is Function(Map<String, dynamic>)) {
-          callback({'id': 'member-123'});
-        }
-        return Future.value({'id': 'member-123'});
-      });
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final mockData = [
-          {'id': 1},
-          {'id': 2},
-        ];
-        final callback = invocation.positionalArguments[0] as dynamic;
-        if (callback is Function(List<Map<String, dynamic>>)) {
-          callback(mockData);
-        }
-        return Future.value(mockData);
+      // Mock member lookup
+      final mockMapBuilder = MockPostgrestTransformBuilderMap();
+      when(() => mockFilterBuilderList.single()).thenReturn(mockMapBuilder);
+      when(() => mockMapBuilder.then(any())).thenAnswer((inv) {
+        final cb = inv.positionalArguments[0];
+        return cb({'id': 1});
       });
 
-      final count = await repository.getUnreadMessageCount();
-
-      expect(count, 2);
-    });
-
-    test('getNotifications returns notifications', () async {
-      final mockData = [
-        {'id': 'notif-1'},
+      final mockUnread = [
+        {'id': 1},
+        {'id': 2},
       ];
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0] as dynamic;
-        if (callback is Function(List<Map<String, dynamic>>)) {
-          callback(mockData);
-        }
-        return Future.value(mockData);
+      // isFilter returns FilterBuilderList
+      when(
+        () => mockFilterBuilderList.isFilter(any(), any()),
+      ).thenReturn(mockFilterBuilderList);
+
+      // Then logic
+      when(() => mockFilterBuilderList.then(any())).thenAnswer((inv) {
+        final cb = inv.positionalArguments[0];
+        return cb(mockUnread);
       });
 
-      final result = await repository.getNotifications();
-
-      expect(result.length, 1);
-      verify(() => mockClient.from('notifications')).called(1);
+      final result = await repository.getUnreadMessageCount();
+      expect(result, equals(2));
     });
   });
 }

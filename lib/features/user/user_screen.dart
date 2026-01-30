@@ -135,7 +135,7 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                     final int id = member['id'];
 
                     return Card(
-                      margin: const EdgeInsets.bottom(16),
+                      margin: const EdgeInsets.only(bottom: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                         side: BorderSide(color: Colors.grey[200]!),

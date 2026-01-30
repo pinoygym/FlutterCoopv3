@@ -238,7 +238,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   case 4:
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const UserScreen()),
+                      MaterialPageRoute(
+                        builder: (_) => const UserManagementScreen(),
+                      ),
                     );
                     break;
                 }
@@ -397,7 +399,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             'User',
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const UserScreen()),
+              MaterialPageRoute(builder: (_) => const UserManagementScreen()),
             ),
           ),
 

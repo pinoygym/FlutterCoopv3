@@ -1,14 +1,20 @@
 import 'base_repository.dart';
+import '../../logic/cache_service.dart';
 
 class LoanRepository extends BaseRepository {
+  final _cache = CacheService();
   LoanRepository({super.client});
+
+  static const String _loansCacheKey = 'loans_list_';
+  static const String _loanProductsCacheKey = 'loan_products';
 
   Future<List<Map<String, dynamic>>> getLoans({
     int page = 0,
     int limit = 20,
     String? searchQuery,
   }) async {
-    return handleError(() async {
+    final cacheKey = '${_loansCacheKey}page_${page}_limit_$limit';
+    try {
       var query = client
           .from('loans')
           .select('*, members(*), loan_products(*)');
@@ -21,8 +27,20 @@ class LoanRepository extends BaseRepository {
           .order('created_at', ascending: false)
           .range(page * limit, (page + 1) * limit - 1);
 
-      return List<Map<String, dynamic>>.from(response);
-    });
+      final data = List<Map<String, dynamic>>.from(response);
+
+      // Only cache if not searching, to keep cache simple and focused on main list
+      if (searchQuery == null || searchQuery.isEmpty) {
+        await _cache.save(cacheKey, data);
+      }
+      return data;
+    } catch (e) {
+      if (searchQuery == null || searchQuery.isEmpty) {
+        final cached = await _cache.get(cacheKey);
+        if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      }
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> getLoanById(int id) async {
@@ -62,13 +80,20 @@ class LoanRepository extends BaseRepository {
 
   /// Get all loan products
   Future<List<Map<String, dynamic>>> getLoanProducts() async {
-    return handleError(() async {
+    try {
       final response = await client
           .from('loan_products')
           .select()
           .order('name');
-      return List<Map<String, dynamic>>.from(response);
-    });
+
+      final data = List<Map<String, dynamic>>.from(response);
+      await _cache.save(_loanProductsCacheKey, data);
+      return data;
+    } catch (e) {
+      final cached = await _cache.get(_loanProductsCacheKey);
+      if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      rethrow;
+    }
   }
 
   /// Create a new loan product

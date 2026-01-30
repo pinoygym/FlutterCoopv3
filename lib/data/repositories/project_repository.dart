@@ -1,14 +1,21 @@
 import 'base_repository.dart';
+import '../../logic/cache_service.dart';
 
 class ProjectRepository extends BaseRepository {
+  final _cache = CacheService();
   ProjectRepository({super.client});
+
+  static const String _projectsCacheKey = 'projects_list_';
+  static const String _tasksCacheKey = 'all_tasks';
+  static const String _proposalsCacheKey = 'proposals_list_';
 
   Future<List<Map<String, dynamic>>> getProjects({
     int page = 0,
     int limit = 20,
     String? searchQuery,
   }) async {
-    return handleError(() async {
+    final cacheKey = '${_projectsCacheKey}page_${page}_limit_$limit';
+    try {
       var query = client
           .from('projects')
           .select('*, members!projects_leader_id_fkey(*)');
@@ -21,8 +28,19 @@ class ProjectRepository extends BaseRepository {
           .order('created_at', ascending: false)
           .range(page * limit, (page + 1) * limit - 1);
 
-      return List<Map<String, dynamic>>.from(response);
-    });
+      final data = List<Map<String, dynamic>>.from(response);
+
+      if (searchQuery == null || searchQuery.isEmpty) {
+        await _cache.save(cacheKey, data);
+      }
+      return data;
+    } catch (e) {
+      if (searchQuery == null || searchQuery.isEmpty) {
+        final cached = await _cache.get(cacheKey);
+        if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      }
+      rethrow;
+    }
   }
 
   Future<void> createProject(Map<String, dynamic> project) async {
@@ -58,13 +76,20 @@ class ProjectRepository extends BaseRepository {
   // Tasks
   /// Get all tasks with member and project details
   Future<List<Map<String, dynamic>>> getAllTasksWithDetails() async {
-    return handleError(() async {
+    try {
       final response = await client
           .from('tasks')
           .select('*, members(*), projects(*)')
           .order('created_at', ascending: false);
-      return List<Map<String, dynamic>>.from(response);
-    });
+
+      final data = List<Map<String, dynamic>>.from(response);
+      await _cache.save(_tasksCacheKey, data);
+      return data;
+    } catch (e) {
+      final cached = await _cache.get(_tasksCacheKey);
+      if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      rethrow;
+    }
   }
 
   /// Get tasks for a specific project
@@ -106,7 +131,8 @@ class ProjectRepository extends BaseRepository {
     int limit = 20,
     String? searchQuery,
   }) async {
-    return handleError(() async {
+    final cacheKey = '${_proposalsCacheKey}page_${page}_limit_$limit';
+    try {
       var query = client.from('proposals').select();
 
       if (searchQuery != null && searchQuery.isNotEmpty) {
@@ -117,8 +143,19 @@ class ProjectRepository extends BaseRepository {
           .order('created_at', ascending: false)
           .range(page * limit, (page + 1) * limit - 1);
 
-      return List<Map<String, dynamic>>.from(response);
-    });
+      final data = List<Map<String, dynamic>>.from(response);
+
+      if (searchQuery == null || searchQuery.isEmpty) {
+        await _cache.save(cacheKey, data);
+      }
+      return data;
+    } catch (e) {
+      if (searchQuery == null || searchQuery.isEmpty) {
+        final cached = await _cache.get(cacheKey);
+        if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      }
+      rethrow;
+    }
   }
 
   Future<void> createProposal(Map<String, dynamic> proposal) async {
