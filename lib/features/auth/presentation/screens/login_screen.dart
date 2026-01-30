@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../services/auth_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../providers/data_providers.dart';
 import '../../services/credentials_storage_service.dart';
 import '../widgets/auth_button.dart';
 import '../widgets/auth_text_field.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
-class LoginScreen extends StatefulWidget {
-  final AuthService? authService;
-
-  const LoginScreen({super.key, this.authService});
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  late final AuthService _authService;
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _credentialsStorage = CredentialsStorageService();
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
@@ -29,7 +27,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _authService = widget.authService ?? AuthService();
     _loadSavedCredentials();
   }
 
@@ -57,7 +54,8 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await _authService.signIn(
+      final repository = ref.read(authRepositoryProvider);
+      await repository.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
@@ -117,8 +115,8 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 // Cooperative Logo
                 Container(
-                  width: 100,
-                  height: 100,
+                  width: 200,
+                  height: 200,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.15),

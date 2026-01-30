@@ -2,7 +2,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:developer' as developer;
 
 abstract class BaseRepository {
-  final SupabaseClient client = Supabase.instance.client;
+  final SupabaseClient client;
+
+  BaseRepository({SupabaseClient? client})
+    : client = client ?? Supabase.instance.client;
 
   /// Common error handling wrapper with logging
   Future<T> handleError<T>(Future<T> Function() call) async {

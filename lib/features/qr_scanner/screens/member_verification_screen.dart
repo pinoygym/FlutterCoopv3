@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../services/scanner_service.dart';
+import '../models/verification_result.dart';
 
 /// Screen for displaying member verification results
 class MemberVerificationScreen extends StatelessWidget {

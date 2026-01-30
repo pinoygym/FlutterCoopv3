@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loan_management_system/features/member/member_list_screen.dart';
 
 void main() {
@@ -8,13 +9,14 @@ void main() {
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(body: StatusChip(status: 'ACTIVE')),
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(body: StatusChip(status: 'ACTIVE')),
+          ),
         ),
       );
 
       expect(find.text('ACTIVE'), findsOneWidget);
-      // Verify color (roughly, accessing Container decoration is harder, checking text style color is doable)
       final textWidget = tester.widget<Text>(find.text('ACTIVE'));
       expect(textWidget.style?.color, Colors.green);
     });
@@ -23,8 +25,10 @@ void main() {
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(body: StatusChip(status: 'INACTIVE')),
+        const ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(body: StatusChip(status: 'INACTIVE')),
+          ),
         ),
       );
 
@@ -44,9 +48,15 @@ void main() {
       };
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: MemberCard(member: member, onTap: () {}, onLongPress: () {}),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: MemberCard(
+                member: member,
+                onTap: () {},
+                onLongPress: () {},
+              ),
+            ),
           ),
         ),
       );

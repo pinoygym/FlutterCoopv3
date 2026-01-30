@@ -1,32 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:loan_management_system/features/auth/presentation/screens/login_screen.dart';
-import 'package:loan_management_system/features/auth/services/auth_service.dart';
-import 'package:loan_management_system/features/auth/presentation/widgets/auth_text_field.dart';
-import 'package:loan_management_system/features/auth/presentation/widgets/auth_button.dart';
+import 'package:flutter_coop_v3/features/auth/presentation/screens/login_screen.dart';
+import 'package:flutter_coop_v3/data/repositories/auth_repository.dart';
+import 'package:flutter_coop_v3/providers/data_providers.dart';
+import '../../helpers/test_fixtures.dart';
+import 'package:flutter_coop_v3/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:flutter_coop_v3/features/auth/presentation/widgets/auth_button.dart';
+import 'package:mocktail/mocktail.dart';
 
-// Mock AuthService
-class MockAuthService extends AuthService {
-  @override
-  Future<void> signIn({required String email, required String password}) async {
-    // Mock success
-    return;
-  }
-}
+// Mock AuthRepository
+class MockAuthRepository extends Mock implements AuthRepository {}
 
 void main() {
+  late MockAuthRepository mockAuthRepository;
+
+  setUp(() {
+    mockAuthRepository = MockAuthRepository();
+  });
+
   testWidgets('LoginScreen renders correctly', (WidgetTester tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: LoginScreen(authService: null)),
-      ),
-    );
-
-    // Let's pass a MockAuthService just to be safe and clean
-    await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(home: LoginScreen(authService: MockAuthService())),
+        overrides: [
+          authRepositoryProvider.overrideWithValue(mockAuthRepository),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
       ),
     );
 
@@ -47,7 +46,10 @@ void main() {
   testWidgets('LoginScreen validation works', (WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(home: LoginScreen(authService: MockAuthService())),
+        overrides: [
+          authRepositoryProvider.overrideWithValue(mockAuthRepository),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
       ),
     );
 

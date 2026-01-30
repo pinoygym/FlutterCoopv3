@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/data_providers.dart';
 
-class AddMemberScreen extends StatefulWidget {
+class AddMemberScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic>? member;
   const AddMemberScreen({super.key, this.member});
 
   @override
-  State<AddMemberScreen> createState() => _AddMemberScreenState();
+  ConsumerState<AddMemberScreen> createState() => _AddMemberScreenState();
 }
 
-class _AddMemberScreenState extends State<AddMemberScreen> {
+class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -48,18 +49,12 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       return;
     }
 
-    // Prevent multiple submissions
-    if (_isLoading) {
-      return;
-    }
+    if (_isLoading) return;
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
-      // Verify Supabase client is initialized
-      final client = Supabase.instance.client;
+      final repository = ref.read(memberRepositoryProvider);
 
       final data = {
         'name': _nameController.text.trim(),
@@ -80,15 +75,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       };
 
       if (widget.member != null) {
-        // Update existing member
-        await client
-            .from('members')
-            .update(data)
-            .eq('id', widget.member!['id'])
-            .select();
+        await repository.updateMember(widget.member!['id'], data);
       } else {
-        // Insert new member
-        await client.from('members').insert(data).select();
+        await repository.createMember(data);
       }
 
       if (mounted) {
@@ -100,35 +89,20 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        Navigator.pop(context, true); // Return true to indicate success
+        Navigator.pop(context, true);
       }
-    } on PostgrestException catch (e) {
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Database error: ${e.message}'),
+            content: Text('Error saving member: $e'),
             backgroundColor: Colors.red,
-            duration: const Duration(seconds: 5),
-          ),
-        );
-      }
-    } catch (e, stackTrace) {
-      debugPrint('Error saving member: $e\n$stackTrace');
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error saving member: ${e.toString()}'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 5),
           ),
         );
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() => _isLoading = false);
       }
     }
   }
@@ -175,7 +149,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                initialValue: _role,
+                value: _role,
                 decoration: const InputDecoration(
                   labelText: 'Role',
                   border: OutlineInputBorder(),
@@ -190,7 +164,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                initialValue: _status,
+                value: _status,
                 decoration: const InputDecoration(
                   labelText: 'Status',
                   border: OutlineInputBorder(),

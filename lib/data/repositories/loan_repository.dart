@@ -1,6 +1,8 @@
 import 'base_repository.dart';
 
 class LoanRepository extends BaseRepository {
+  LoanRepository({super.client});
+
   Future<List<Map<String, dynamic>>> getLoans({
     int page = 0,
     int limit = 20,
@@ -40,6 +42,12 @@ class LoanRepository extends BaseRepository {
     });
   }
 
+  Future<void> updateLoan(int id, Map<String, dynamic> loan) async {
+    return handleError(() async {
+      await client.from('loans').update(loan).eq('id', id);
+    });
+  }
+
   Future<void> updateLoanStatus(int id, String status) async {
     return handleError(() async {
       await client.from('loans').update({'status': status}).eq('id', id);
@@ -49,6 +57,36 @@ class LoanRepository extends BaseRepository {
   Future<void> recordPayment(Map<String, dynamic> payment) async {
     return handleError(() async {
       await client.from('loan_payments').insert(payment);
+    });
+  }
+
+  /// Get all loan products
+  Future<List<Map<String, dynamic>>> getLoanProducts() async {
+    return handleError(() async {
+      final response = await client
+          .from('loan_products')
+          .select()
+          .order('name');
+      return List<Map<String, dynamic>>.from(response);
+    });
+  }
+
+  /// Create a new loan product
+  Future<void> createLoanProduct(Map<String, dynamic> product) async {
+    return handleError(() async {
+      await client.from('loan_products').insert(product);
+    });
+  }
+
+  /// Get payments for a specific loan
+  Future<List<Map<String, dynamic>>> getPaymentsForLoan(int loanId) async {
+    return handleError(() async {
+      final response = await client
+          .from('loan_payments')
+          .select()
+          .eq('loan_id', loanId)
+          .order('date', ascending: false);
+      return List<Map<String, dynamic>>.from(response);
     });
   }
 }

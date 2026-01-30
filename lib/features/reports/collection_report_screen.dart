@@ -1,23 +1,27 @@
 import 'package:flutter/material.dart';
-import '../../database/supabase_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/data_providers.dart';
 
-class CollectionReportScreen extends StatelessWidget {
+class CollectionReportScreen extends ConsumerWidget {
   const CollectionReportScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('Collection Report')),
       body: FutureBuilder<List<Map<String, dynamic>>>(
-        future:
-            SupabaseService.getLoans(), // Helper method fetching all loans with members
+        future: ref.read(loanRepositoryProvider).getLoans(limit: 100),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final allLoans = snapshot.data!;
-          // Filter for active loans in memory (or add separate API method)
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+
+          final allLoans = snapshot.data ?? [];
+          // Filter for active loans in memory
           final rows = allLoans.where((l) => l['status'] == 'ACTIVE').toList();
 
           if (rows.isEmpty) {

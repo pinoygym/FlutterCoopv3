@@ -1,6 +1,8 @@
 import 'base_repository.dart';
 
 class MemberRepository extends BaseRepository {
+  MemberRepository({super.client});
+
   Future<List<Map<String, dynamic>>> getMembers({
     int page = 0,
     int limit = 20,

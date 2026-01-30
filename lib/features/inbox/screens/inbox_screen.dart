@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/message.dart';
 import '../models/notification.dart';
-import '../services/inbox_service.dart';
+import '../../../providers/data_providers.dart';
 import '../widgets/message_list_item.dart';
 import '../widgets/notification_list_item.dart';
 import 'compose_message_screen.dart';
 import 'message_detail_screen.dart';
 
-/// Main inbox screen with tabs for Messages and Notifications
-class InboxScreen extends StatefulWidget {
+class InboxScreen extends ConsumerStatefulWidget {
   const InboxScreen({super.key});
 
   @override
-  State<InboxScreen> createState() => _InboxScreenState();
+  ConsumerState<InboxScreen> createState() => _InboxScreenState();
 }
 
-class _InboxScreenState extends State<InboxScreen>
+class _InboxScreenState extends ConsumerState<InboxScreen>
     with SingleTickerProviderStateMixin {
-  final _inboxService = InboxService();
   late TabController _tabController;
 
   List<Message> _messages = [];
@@ -39,7 +38,7 @@ class _InboxScreenState extends State<InboxScreen>
       if (mounted) setState(() {});
     });
     _loadData();
-    _setupRealtimeSubscriptions();
+    // _setupRealtimeSubscriptions(); // TODO: Implement in repository
     _getCurrentMemberId();
   }
 
@@ -53,15 +52,11 @@ class _InboxScreenState extends State<InboxScreen>
 
   Future<void> _getCurrentMemberId() async {
     try {
-      final user = Supabase.instance.client.auth.currentUser;
-      if (user != null) {
-        final response = await Supabase.instance.client
-            .from('members')
-            .select('id')
-            .eq('user_id', user.id)
-            .single();
+      final repository = ref.read(memberDashboardRepositoryProvider);
+      final profile = await repository.getCurrentMemberProfile();
+      if (profile != null) {
         setState(() {
-          _currentMemberId = response['id'] as String;
+          _currentMemberId = profile['id'] as String;
         });
       }
     } catch (e) {
@@ -76,7 +71,20 @@ class _InboxScreenState extends State<InboxScreen>
   Future<void> _loadMessages() async {
     try {
       setState(() => _isLoadingMessages = true);
-      final messages = await _inboxService.getMessages();
+      final repository = ref.read(inboxRepositoryProvider);
+      final messagesData = await repository.getMessages();
+
+      final messages = messagesData.map((json) {
+        final senderName = json['sender']?['name'] as String?;
+        final recipientName = json['recipient']?['name'] as String?;
+
+        return Message.fromJson({
+          ...json,
+          'sender_name': senderName,
+          'recipient_name': recipientName,
+        });
+      }).toList();
+
       setState(() {
         _messages = messages;
         _isLoadingMessages = false;
@@ -90,7 +98,13 @@ class _InboxScreenState extends State<InboxScreen>
   Future<void> _loadNotifications() async {
     try {
       setState(() => _isLoadingNotifications = true);
-      final notifications = await _inboxService.getNotifications();
+      final repository = ref.read(inboxRepositoryProvider);
+      final notificationsData = await repository.getNotifications();
+
+      final notifications = notificationsData
+          .map((json) => AppNotification.fromJson(json))
+          .toList();
+
       setState(() {
         _notifications = notifications;
         _isLoadingNotifications = false;
@@ -98,26 +112,6 @@ class _InboxScreenState extends State<InboxScreen>
     } catch (e) {
       debugPrint('Error loading notifications: $e');
       setState(() => _isLoadingNotifications = false);
-    }
-  }
-
-  void _setupRealtimeSubscriptions() {
-    try {
-      _messageChannel = _inboxService.subscribeToMessages((message) {
-        setState(() {
-          _messages.insert(0, message);
-        });
-      });
-
-      _notificationChannel = _inboxService.subscribeToNotifications((
-        notification,
-      ) {
-        setState(() {
-          _notifications.insert(0, notification);
-        });
-      });
-    } catch (e) {
-      debugPrint('Error setting up realtime subscriptions: $e');
     }
   }
 
@@ -243,7 +237,9 @@ class _InboxScreenState extends State<InboxScreen>
             onTap: () async {
               // Mark as read if current user is recipient and message is unread
               if (!isCurrentUserSender && message.isUnread) {
-                await _inboxService.markMessageAsRead(message.id);
+                await ref
+                    .read(inboxRepositoryProvider)
+                    .markMessageAsRead(message.id);
               }
 
               if (context.mounted) {
@@ -291,7 +287,9 @@ class _InboxScreenState extends State<InboxScreen>
             onTap: () async {
               // Mark as read
               if (notification.isUnread) {
-                await _inboxService.markNotificationAsRead(notification.id);
+                await ref
+                    .read(inboxRepositoryProvider)
+                    .markNotificationAsRead(notification.id);
                 setState(() {
                   _notifications[index] = notification.copyWith(
                     readAt: DateTime.now(),

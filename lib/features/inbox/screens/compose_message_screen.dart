@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../member_dashboard/services/member_service.dart';
-import '../services/inbox_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/data_providers.dart';
 
-class ComposeMessageScreen extends StatefulWidget {
+class ComposeMessageScreen extends ConsumerStatefulWidget {
   const ComposeMessageScreen({super.key});
 
   @override
-  State<ComposeMessageScreen> createState() => _ComposeMessageScreenState();
+  ConsumerState<ComposeMessageScreen> createState() =>
+      _ComposeMessageScreenState();
 }
 
-class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
-  final _memberService = MemberService();
-  final _inboxService = InboxService();
+class _ComposeMessageScreenState extends ConsumerState<ComposeMessageScreen> {
   final _subjectController = TextEditingController();
   final _bodyController = TextEditingController();
   final _searchController = TextEditingController();
@@ -40,11 +39,20 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
     }
 
     setState(() => _isSearching = true);
-    final results = await _memberService.searchMembers(query);
-    setState(() {
-      _searchResults = results;
-      _isSearching = false;
-    });
+    try {
+      final repository = ref.read(memberRepositoryProvider);
+      final results = await repository.getMembers(
+        searchQuery: query,
+        limit: 10,
+      );
+      setState(() {
+        _searchResults = results;
+        _isSearching = false;
+      });
+    } catch (e) {
+      debugPrint('Error searching members: $e');
+      setState(() => _isSearching = false);
+    }
   }
 
   Future<void> _handleSend() async {
@@ -72,7 +80,8 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
     setState(() => _isSending = true);
 
     try {
-      await _inboxService.sendMessage(
+      final repository = ref.read(inboxRepositoryProvider);
+      await repository.sendMessage(
         recipientId: _selectedMember!['id'].toString(),
         subject: _subjectController.text.trim(),
         body: _bodyController.text.trim(),
@@ -90,10 +99,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {

@@ -1,28 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/services/auth_service.dart';
 import '../../coop_center/coop_center_screen.dart';
 import '../widgets/bottom_nav_bar.dart';
-import '../services/member_service.dart';
+import '../../../providers/data_providers.dart';
 import 'send_money_screen.dart';
 import 'edit_profile_screen.dart';
 import 'qr_code_screen.dart';
 import '../../inbox/screens/inbox_screen.dart';
-import '../../inbox/services/inbox_service.dart';
 import '../../qr_scanner/screens/qr_scanner_screen.dart';
 
-class MemberDashboardScreen extends StatefulWidget {
+class MemberDashboardScreen extends ConsumerStatefulWidget {
   const MemberDashboardScreen({super.key});
 
   @override
-  State<MemberDashboardScreen> createState() => _MemberDashboardScreenState();
+  ConsumerState<MemberDashboardScreen> createState() =>
+      _MemberDashboardScreenState();
 }
 
-class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
-  final _memberService = MemberService();
-  final _inboxService = InboxService();
+class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
   Map<String, dynamic>? _memberData;
   List<Map<String, dynamic>> _lands = [];
   List<Map<String, dynamic>> _transactions = [];
@@ -45,20 +43,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
 
   Future<void> _loadMemberData() async {
     try {
-      final user = Supabase.instance.client.auth.currentUser;
-      if (user != null) {
-        // Load Profile
-        final memberResponse = await Supabase.instance.client
-            .from('members')
-            .select()
-            .eq('user_id', user.id)
-            .single();
+      final repository = ref.read(memberDashboardRepositoryProvider);
 
-        // Load Lands and Transactions using Service
-        final landsResponse = await _memberService.getMemberLands();
-        final transactionsResponse = await _memberService
-            .getMemberTransactions();
+      // Load Profile
+      final memberResponse = await repository.getCurrentMemberProfile();
 
+      // Load Lands and Transactions
+      final landsResponse = await repository.getMemberLands();
+      final transactionsResponse = await repository.getMemberTransactions();
+
+      if (mounted) {
         setState(() {
           _memberData = memberResponse;
           _lands = landsResponse;
@@ -68,7 +62,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
       }
     } catch (e) {
       debugPrint('Error loading member data: $e');
-      setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -146,7 +142,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
       // Bottom Navigation (Mobile/Tablet only)
       bottomNavigationBar: MediaQuery.of(context).size.width <= 900
           ? StreamBuilder<int>(
-              stream: _inboxService.getUnreadCountStream(),
+              stream: ref.read(inboxRepositoryProvider).getUnreadCountStream(),
               builder: (context, snapshot) {
                 return MemberBottomNavBar(
                   currentIndex: _currentIndex,
@@ -526,8 +522,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 80,
+                height: 80,
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -670,8 +666,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
               opacity: 0.05,
               child: Image.asset(
                 'assets/logo/coop_logo.png',
-                width: 150,
-                height: 150,
+                width: 300,
+                height: 300,
                 fit: BoxFit.contain,
               ),
             ),

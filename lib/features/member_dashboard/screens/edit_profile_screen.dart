@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/data_providers.dart';
 
-class EditProfileScreen extends StatefulWidget {
+class EditProfileScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> memberData;
 
   const EditProfileScreen({super.key, required this.memberData});
 
   @override
-  State<EditProfileScreen> createState() => _EditProfileScreenState();
+  ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
-class _EditProfileScreenState extends State<EditProfileScreen> {
+class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _bioController = TextEditingController();
   final _skillsController = TextEditingController();
   final _imageController = TextEditingController();
@@ -48,17 +49,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           .where((e) => e.isNotEmpty)
           .toList();
 
-      await Supabase.instance.client
-          .from('members')
-          .update({
-            'bio': _bioController.text,
-            'skills':
-                skillsList, // Supabase handles array conversion if column is text[] or jsonb
-            'profile_image': _imageController.text.isEmpty
-                ? null
-                : _imageController.text,
-          })
-          .eq('id', widget.memberData['id']);
+      final repository = ref.read(memberDashboardRepositoryProvider);
+      await repository.updateMemberProfile(
+        memberId: widget.memberData['id'],
+        bio: _bioController.text,
+        skills: skillsList,
+        profileImage: _imageController.text.isEmpty
+            ? null
+            : _imageController.text,
+      );
 
       if (!mounted) return;
 

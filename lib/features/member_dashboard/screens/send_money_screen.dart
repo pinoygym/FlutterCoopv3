@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import '../services/member_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/data_providers.dart';
 
-class SendMoneyScreen extends StatefulWidget {
+class SendMoneyScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> senderData;
 
   const SendMoneyScreen({super.key, required this.senderData});
 
   @override
-  State<SendMoneyScreen> createState() => _SendMoneyScreenState();
+  ConsumerState<SendMoneyScreen> createState() => _SendMoneyScreenState();
 }
 
-class _SendMoneyScreenState extends State<SendMoneyScreen> {
-  final _memberService = MemberService();
+class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
   final _amountController = TextEditingController();
   final _searchController = TextEditingController();
 
@@ -42,7 +42,8 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
     setState(() => _isSearching = true);
 
     // Debounce could be added here for production
-    final results = await _memberService.searchMembers(query);
+    final repository = ref.read(memberDashboardRepositoryProvider);
+    final results = await repository.searchMembers(query);
 
     setState(() {
       _searchResults = results
@@ -156,7 +157,8 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
     setState(() => _isProcessing = true);
 
     try {
-      final result = await _memberService.transferFunds(
+      final repository = ref.read(memberDashboardRepositoryProvider);
+      final result = await repository.transferFunds(
         recipientUserId: _selectedRecipient!['user_id'],
         amount: amount,
       );

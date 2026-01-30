@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import '../services/scanner_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/data_providers.dart';
 import 'member_verification_screen.dart';
 
-/// QR Scanner screen for scanning member QR codes
-class QRScannerScreen extends StatefulWidget {
+class QRScannerScreen extends ConsumerStatefulWidget {
   const QRScannerScreen({super.key});
 
   @override
-  State<QRScannerScreen> createState() => _QRScannerScreenState();
+  ConsumerState<QRScannerScreen> createState() => _QRScannerScreenState();
 }
 
-class _QRScannerScreenState extends State<QRScannerScreen> {
+class _QRScannerScreenState extends ConsumerState<QRScannerScreen> {
   final MobileScannerController _controller = MobileScannerController();
-  final _scannerService = ScannerService();
   bool _isProcessing = false;
 
   @override
@@ -36,8 +35,9 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
     setState(() => _isProcessing = true);
 
     try {
-      // Parse and verify QR code
-      final result = await _scannerService.verifyMemberQR(barcode.rawValue!);
+      // Parse and verify QR code using repository
+      final repository = ref.read(qrScannerRepositoryProvider);
+      final result = await repository.verifyMemberQR(barcode.rawValue!);
 
       if (mounted) {
         // Navigate to verification screen
@@ -53,7 +53,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text('Error: $e'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
