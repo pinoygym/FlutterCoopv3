@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../database/schema.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'add_member_screen.dart';
 
 class MemberListScreen extends StatefulWidget {
@@ -13,21 +12,34 @@ class MemberListScreen extends StatefulWidget {
 class _MemberListScreenState extends State<MemberListScreen> {
   @override
   Widget build(BuildContext context) {
-    final database = Provider.of<AppDatabase>(context);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Members')),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
+        onPressed: () async {
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const AddMemberScreen()),
           );
+
+          // The StreamBuilder will automatically refresh the list if we rebuild or if Realtime is on.
+          // We call setState to force a rebuild and fetch fresh data.
+          if (result == true && context.mounted) {
+            setState(() {});
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Member list updated'),
+                duration: Duration(seconds: 1),
+              ),
+            );
+          }
         },
         child: const Icon(Icons.add),
       ),
-      body: StreamBuilder<List<Member>>(
-        stream: database.select(database.members).watch(),
+      body: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: Supabase.instance.client
+            .from('members')
+            .stream(primaryKey: ['id'])
+            .order('created_at', ascending: false),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -46,31 +58,70 @@ class _MemberListScreenState extends State<MemberListScreen> {
             itemCount: members.length,
             itemBuilder: (context, index) {
               final member = members[index];
-              return _MemberCard(
+              return MemberCard(
                 member: member,
-                onTap: () {
-                  Navigator.push(
+                onTap: () async {
+                  final result = await Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => AddMemberScreen(member: member)),
+                    MaterialPageRoute(
+                      builder: (context) => AddMemberScreen(member: member),
+                    ),
                   );
+
+                  // The StreamBuilder will automatically refresh the list if we build or if Realtime is on.
+                  // We call setState to force a rebuild and fetch fresh data.
+                  if (result == true && context.mounted) {
+                    setState(() {});
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Member list updated'),
+                        duration: Duration(seconds: 1),
+                      ),
+                    );
+                  }
                 },
                 onLongPress: () async {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (context) => AlertDialog(
                       title: const Text('Delete Member?'),
-                      content: Text('Are you sure you want to delete ${member.name}?'),
+                      content: Text(
+                        'Are you sure you want to delete ${member['name']}?',
+                      ),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text(
+                            'Delete',
+                            style: TextStyle(color: Colors.red),
+                          ),
+                        ),
                       ],
                     ),
                   );
-                  
+
                   if (confirm == true && context.mounted) {
-                    await database.delete(database.members).delete(member);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Member deleted')));
+                    try {
+                      await Supabase.instance.client
+                          .from('members')
+                          .delete()
+                          .eq('id', member['id']);
+
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Member deleted')),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+                      }
                     }
                   }
                 },
@@ -83,15 +134,25 @@ class _MemberListScreenState extends State<MemberListScreen> {
   }
 }
 
-class _MemberCard extends StatelessWidget {
-  final Member member;
+class MemberCard extends StatelessWidget {
+  final Map<String, dynamic> member;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  const _MemberCard({required this.member, required this.onTap, required this.onLongPress});
+  const MemberCard({
+    required this.member,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final name = member['name'] as String? ?? 'Unknown';
+    final email = member['email'] as String?;
+    final status = member['status'] as String? ?? 'PENDING';
+    final role = member['role'] as String? ?? 'MEMBER';
+    final profileImage = member['profile_image'] as String?;
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       elevation: 2,
@@ -99,30 +160,37 @@ class _MemberCard extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: CircleAvatar(
           radius: 25,
-          backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-          backgroundImage: member.profileImage != null ? NetworkImage(member.profileImage!) : null,
-          child: member.profileImage == null
+          backgroundColor: Theme.of(
+            context,
+          ).colorScheme.primary.withValues(alpha: 0.1),
+          backgroundImage: profileImage != null
+              ? NetworkImage(profileImage)
+              : null,
+          child: profileImage == null
               ? Text(
-                  member.name[0].toUpperCase(),
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold),
+                  name[0].toUpperCase(),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
                 )
               : null,
         ),
-        title: Text(member.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 4),
             Row(
               children: [
-                _StatusChip(status: member.status),
+                StatusChip(status: status),
                 const SizedBox(width: 8),
-                Text(member.role, style: Theme.of(context).textTheme.bodySmall),
+                Text(role, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
-            if (member.email != null) ...[
+            if (email != null) ...[
               const SizedBox(height: 4),
-              Text(member.email!, style: Theme.of(context).textTheme.bodySmall),
+              Text(email, style: Theme.of(context).textTheme.bodySmall),
             ],
           ],
         ),
@@ -133,29 +201,40 @@ class _MemberCard extends StatelessWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
+class StatusChip extends StatelessWidget {
   final String status;
-  const _StatusChip({required this.status});
+  const StatusChip({required this.status});
 
   @override
   Widget build(BuildContext context) {
     Color color;
     switch (status) {
-      case 'ACTIVE': color = Colors.green; break;
-      case 'INACTIVE': color = Colors.grey; break;
-      case 'PENDING': color = Colors.orange; break;
-      default: color = Colors.blue;
+      case 'ACTIVE':
+        color = Colors.green;
+        break;
+      case 'INACTIVE':
+        color = Colors.grey;
+        break;
+      case 'PENDING':
+        color = Colors.orange;
+        break;
+      default:
+        color = Colors.blue;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.5)),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Text(
         status,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }

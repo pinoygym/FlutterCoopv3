@@ -1,7 +1,5 @@
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../../database/schema.dart';
+import '../../database/supabase_service.dart';
 import 'package:intl/intl.dart';
 
 class LoanDetailScreen extends StatefulWidget {
@@ -14,30 +12,49 @@ class LoanDetailScreen extends StatefulWidget {
 }
 
 class _LoanDetailScreenState extends State<LoanDetailScreen> {
-  
   Future<void> _updateStatus(String newStatus) async {
-    final database = Provider.of<AppDatabase>(context, listen: false);
-    final companion = LoansCompanion(
-      status: drift.Value(newStatus),
-      disbursedDate: newStatus == 'ACTIVE' ? drift.Value(DateTime.now()) : const drift.Value.absent(),
-      dueDate: newStatus == 'ACTIVE' ? drift.Value(DateTime.now().add(const Duration(days: 30))) : const drift.Value.absent(),
-    );
-    await (database.update(database.loans)..where((t) => t.id.equals(widget.loanId)))
-      .write(companion);
+    try {
+      final updates = {
+        'status': newStatus,
+        if (newStatus == 'ACTIVE')
+          'disbursed_date': DateTime.now().toIso8601String(),
+        if (newStatus == 'ACTIVE')
+          'due_date': DateTime.now()
+              .add(const Duration(days: 30))
+              .toIso8601String(),
+      };
+
+      await SupabaseService.updateLoan(widget.loanId, updates);
+      if (mounted) setState(() {}); // Refresh UI
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
   }
 
   Future<void> _recordPayment(double amount) async {
-      final database = Provider.of<AppDatabase>(context, listen: false);
-      await database.into(database.payments).insert(
-        PaymentsCompanion(
-          loanId: drift.Value(widget.loanId),
-          amount: drift.Value(amount),
-        )
-      );
-      // Ideally update loan status checks here
+    try {
+      await SupabaseService.createPayment({
+        'loan_id': widget.loanId,
+        'amount': amount,
+        'date': DateTime.now().toIso8601String(),
+      });
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment Recorded')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Payment Recorded')));
       }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
   }
 
   void _showPaymentDialog() {
@@ -47,12 +64,15 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Record Payment'),
         content: TextField(
-            controller: controller,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Amount')
+          controller: controller,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Amount'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             onPressed: () {
               if (controller.text.isNotEmpty) {
@@ -61,7 +81,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
               }
             },
             child: const Text('Pay'),
-          )
+          ),
         ],
       ),
     );
@@ -69,26 +89,24 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final database = Provider.of<AppDatabase>(context);
-
-    // JOIN loan with member and product
-    final query = (database.select(database.loans)..where((t) => t.id.equals(widget.loanId))).join([
-      drift.innerJoin(database.members, database.members.id.equalsExp(database.loans.memberId)),
-      drift.innerJoin(database.loanProducts, database.loanProducts.id.equalsExp(database.loans.productId)),
-    ]);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Loan Details')),
-      body: StreamBuilder<List<drift.TypedResult>>(
-        stream: query.watch(),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: SupabaseService.getLoan(widget.loanId),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          if (snapshot.data!.isEmpty) return const Center(child: Text('Loan not found'));
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          // Handle error or empty
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
 
-          final row = snapshot.data!.first;
-          final loan = row.readTable(database.loans);
-          final member = row.readTable(database.members);
-          final product = row.readTable(database.loanProducts);
+          final loan = snapshot.data!;
+          final member = loan['members'] ?? {'name': 'Unknown'};
+          final product = loan['loan_products'] ?? {'name': 'Unknown'};
+          final amount = loan['amount'] ?? 0;
+          final status = loan['status'] ?? 'UNKNOWN';
 
           return Padding(
             padding: const EdgeInsets.all(16.0),
@@ -98,42 +116,57 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                 // Header Card
                 Card(
                   child: ListTile(
-                    title: Text(member.name, style: Theme.of(context).textTheme.headlineSmall),
-                    subtitle: Text('Product: ${product.name}\nStatus: ${loan.status}'),
-                    trailing: Text('PHP ${loan.amount}', style: Theme.of(context).textTheme.titleLarge),
+                    title: Text(
+                      member['name'] ?? 'Unknown',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    subtitle: Text(
+                      'Product: ${product['name']}\nStatus: $status',
+                    ),
+                    trailing: Text(
+                      'PHP $amount',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Actions
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    if (loan.status == 'PENDING')
+                    if (status == 'PENDING')
                       ElevatedButton(
                         onPressed: () => _updateStatus('APPROVED'),
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                        ),
                         child: const Text('Approve'),
                       ),
-                     if (loan.status == 'PENDING')
+                    if (status == 'PENDING')
                       ElevatedButton(
                         onPressed: () => _updateStatus('REJECTED'),
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                        ),
                         child: const Text('Reject'),
                       ),
-                    if (loan.status == 'APPROVED')
+                    if (status == 'APPROVED')
                       ElevatedButton(
                         onPressed: () => _updateStatus('ACTIVE'),
                         child: const Text('Disburse'),
                       ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 24),
-                const Text('Payments', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const Text(
+                  'Payments',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
                 Expanded(
-                  child: StreamBuilder<List<Payment>>(
-                    stream: (database.select(database.payments)..where((t) => t.loanId.equals(widget.loanId))).watch(),
+                  child: StreamBuilder<List<Map<String, dynamic>>>(
+                    stream: SupabaseService.getPaymentsStream(widget.loanId),
                     builder: (context, snapshot) {
                       if (!snapshot.hasData) return const SizedBox();
                       final payments = snapshot.data!;
@@ -141,9 +174,17 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
                         itemCount: payments.length,
                         itemBuilder: (context, index) {
                           final p = payments[index];
+                          final dateStr = p['date'];
+                          DateTime? date = dateStr != null
+                              ? DateTime.tryParse(dateStr)
+                              : null;
                           return ListTile(
-                            title: Text('PHP ${p.amount}'),
-                            subtitle: Text(DateFormat('yyyy-MM-dd').format(p.date)),
+                            title: Text('PHP ${p['amount']}'),
+                            subtitle: Text(
+                              date != null
+                                  ? DateFormat('yyyy-MM-dd').format(date)
+                                  : 'No Date',
+                            ),
                           );
                         },
                       );

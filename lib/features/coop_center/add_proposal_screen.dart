@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:drift/drift.dart' as drift;
-import '../../database/schema.dart';
+import '../../database/supabase_service.dart';
 
 class AddProposalScreen extends StatefulWidget {
-  const AddProposalScreen({super.key});
+  final Map<String, dynamic>? proposal;
+  const AddProposalScreen({super.key, this.proposal});
 
   @override
   State<AddProposalScreen> createState() => _AddProposalScreenState();
@@ -14,26 +13,40 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
-  Member? _author;
+  Map<String, dynamic>? _author;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.proposal != null) {
+      _titleController.text = widget.proposal!['title'] ?? '';
+      _descController.text = widget.proposal!['description'] ?? '';
+    }
+  }
 
   Future<void> _save() async {
     if (_formKey.currentState!.validate() && _author != null) {
-      final database = Provider.of<AppDatabase>(context, listen: false);
-      
       try {
-        await database.into(database.proposals).insert(
-          ProposalsCompanion(
-            title: drift.Value(_titleController.text),
-            description: drift.Value(_descController.text),
-            authorId: drift.Value(_author!.id),
-          ),
-        );
+        final data = {
+          'title': _titleController.text,
+          'description': _descController.text,
+          'author_id': _author!['id'],
+        };
+
+        if (widget.proposal != null) {
+          await SupabaseService.updateProposal(widget.proposal!['id'], data);
+        } else {
+          await SupabaseService.createProposal(data);
+        }
+
         if (mounted) {
-           Navigator.pop(context);
+          Navigator.pop(context, true);
         }
       } catch (e) {
         if (mounted) {
-           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('$e')));
         }
       }
     }
@@ -41,43 +54,86 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final database = Provider.of<AppDatabase>(context);
-
     return Scaffold(
-      appBar: AppBar(title: const Text('New Proposal')),
+      appBar: AppBar(
+        title: Text(widget.proposal != null ? 'Edit Proposal' : 'New Proposal'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
           key: _formKey,
           child: ListView(
             children: [
-               TextFormField(
+              TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(labelText: 'Title', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Title',
+                  border: OutlineInputBorder(),
+                ),
                 validator: (v) => v!.isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-               TextFormField(
+              TextFormField(
                 controller: _descController,
-                decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'Description',
+                  border: OutlineInputBorder(),
+                ),
                 maxLines: 5,
                 validator: (v) => v!.isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-              StreamBuilder<List<Member>>(
-                stream: database.select(database.members).watch(),
+              StreamBuilder<List<Map<String, dynamic>>>(
+                stream: SupabaseService.getMembersStream(),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData) return const CircularProgressIndicator();
-                  return DropdownButtonFormField<Member>(
-                    value: _author,
-                    items: snapshot.data!.map((m) => DropdownMenuItem(value: m, child: Text(m.name))).toList(),
-                    onChanged: (v) => setState(() => _author = v),
-                    decoration: const InputDecoration(labelText: 'Author', border: OutlineInputBorder()),
+                  if (!snapshot.hasData) {
+                    return const CircularProgressIndicator();
+                  }
+
+                  final members = snapshot.data!;
+
+                  if (widget.proposal != null && _author == null) {
+                    final authorId = widget.proposal!['author_id'];
+                    try {
+                      _author = members.firstWhere((m) => m['id'] == authorId);
+                    } catch (e) {
+                      // Author not found
+                    }
+                  }
+
+                  return DropdownButtonFormField<int>(
+                    key: ValueKey('author_${members.length}_${_author?['id']}'),
+                    initialValue: _author?['id'],
+                    items: members
+                        .map(
+                          (m) => DropdownMenuItem<int>(
+                            value: m['id'] as int,
+                            child: Text(m['name'] ?? 'Unknown'),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      setState(() {
+                        _author = members.firstWhere((m) => m['id'] == v);
+                      });
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'Author',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (v) => v == null ? 'Required' : null,
                   );
-                }
+                },
               ),
               const SizedBox(height: 16),
-              ElevatedButton(onPressed: _save, child: const Text('Submit Proposal')),
+              ElevatedButton(
+                onPressed: _save,
+                child: Text(
+                  widget.proposal != null
+                      ? 'Update Proposal'
+                      : 'Submit Proposal',
+                ),
+              ),
             ],
           ),
         ),

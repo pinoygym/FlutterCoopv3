@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'database/schema.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/member/member_list_screen.dart';
 import 'features/loan/loan_list_screen.dart';
 import 'features/reports/reports_dashboard_screen.dart';
 import 'features/coop_center/coop_center_screen.dart';
-import 'features/dashboard/dashboard_screen.dart';
+
+import 'features/auth/presentation/auth_gate.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
   await dotenv.load(fileName: '.env');
-  runApp(
-    Provider<AppDatabase>(
-      create: (context) => AppDatabase(),
-      child: const LoanManagementApp(),
-      dispose: (context, db) => db.close(),
-    ),
+
+  await Supabase.initialize(
+    url: dotenv.env['SUPABASE_URL']!,
+    anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
+
+  runApp(const LoanManagementApp());
 }
 
 class LoanManagementApp extends StatelessWidget {
@@ -26,11 +29,25 @@ class LoanManagementApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Loan Management System',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueAccent),
         useMaterial3: true,
+        textTheme: GoogleFonts.interTextTheme(),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF004D20), // Heritage Green
+          primary: const Color(0xFF004D20),
+          secondary: const Color(0xFFD4AF37), // Heritage Gold
+          surface: const Color(0xFFF9FAFB), // Light Gray background
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF9FAFB),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
+          elevation: 0,
+          centerTitle: true,
+        ),
       ),
-      home: const DashboardScreen(),
+      home: const AuthGate(),
     );
   }
 }
@@ -41,9 +58,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Loan Management'),
-      ),
+      appBar: AppBar(title: const Text('Loan Management')),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -77,25 +92,45 @@ class HomePage extends StatelessWidget {
                       title: 'Members',
                       icon: Icons.people,
                       color: Colors.blue,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MemberListScreen())),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MemberListScreen(),
+                        ),
+                      ),
                     ),
                     _DashboardCard(
                       title: 'Coop Center',
                       icon: Icons.business_center,
                       color: Colors.orange,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoopCenterScreen())),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CoopCenterScreen(),
+                        ),
+                      ),
                     ),
                     _DashboardCard(
                       title: 'Loans',
                       icon: Icons.monetization_on,
                       color: Colors.green,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoanListScreen())),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const LoanListScreen(),
+                        ),
+                      ),
                     ),
                     _DashboardCard(
                       title: 'Reports',
                       icon: Icons.bar_chart,
                       color: Colors.purple,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsDashboardScreen())),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ReportsDashboardScreen(),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -114,7 +149,12 @@ class _DashboardCard extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
-  const _DashboardCard({required this.title, required this.icon, required this.color, required this.onTap});
+  const _DashboardCard({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -129,11 +169,14 @@ class _DashboardCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 30,
-              backgroundColor: color.withOpacity(0.1),
+              backgroundColor: color.withValues(alpha: 0.1),
               child: Icon(icon, size: 30, color: color),
             ),
             const SizedBox(height: 16),
-            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),
