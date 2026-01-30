@@ -99,6 +99,38 @@ class MemberDashboardRepository extends BaseRepository {
     });
   }
 
+  /// Fetch projects the member is leading or participating in
+  Future<List<Map<String, dynamic>>> getMemberProjects() async {
+    return handleError(() async {
+      final user = client.auth.currentUser;
+      if (user == null) return [];
+
+      final response = await client
+          .from('projects')
+          .select()
+          .eq('user_id', user.id)
+          .order('created_at', ascending: false);
+
+      return List<Map<String, dynamic>>.from(response);
+    });
+  }
+
+  /// Fetch loans applied for by the member
+  Future<List<Map<String, dynamic>>> getMemberLoans() async {
+    return handleError(() async {
+      final user = client.auth.currentUser;
+      if (user == null) return [];
+
+      final response = await client
+          .from('loans')
+          .select('*, loan_products(*)')
+          .eq('user_id', user.id)
+          .order('created_at', ascending: false);
+
+      return List<Map<String, dynamic>>.from(response);
+    });
+  }
+
   /// Update member profile
   Future<void> updateMemberProfile({
     required String memberId,

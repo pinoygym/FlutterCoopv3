@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../auth/services/auth_service.dart';
 import '../../coop_center/coop_center_screen.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../../../providers/data_providers.dart';
@@ -582,7 +581,7 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
             'Log Out',
             color: Colors.redAccent,
             onTap: () async {
-              await AuthService().signOut();
+              await ref.read(authRepositoryProvider).signOut();
             },
           ),
         ],

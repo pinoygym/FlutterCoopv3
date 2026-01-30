@@ -8,7 +8,6 @@ import '../coop_center/coop_center_screen.dart';
 import '../reports/reports_dashboard_screen.dart';
 import '../farm/farm_management_screen.dart';
 import '../id_station/id_station_screen.dart';
-import '../auth/services/auth_service.dart';
 import '../../providers/data_providers.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -375,7 +374,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             'Log Out',
             color: Colors.red[200],
             onTap: () async {
-              await AuthService().signOut();
+              await ref.read(authRepositoryProvider).signOut();
             },
           ),
           const SizedBox(height: 24),

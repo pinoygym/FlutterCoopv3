@@ -76,17 +76,25 @@ void main() {
       when(
         () => mockFilterBuilderList.single(),
       ).thenAnswer((_) => mockTransformBuilderMap);
-      when(
-        () => mockTransformBuilderMap.then(any()),
-      ).thenAnswer((_) async => {'id': 'member-123'});
+      when(() => mockTransformBuilderMap.then(any())).thenAnswer((invocation) {
+        final callback = invocation.positionalArguments[0] as dynamic;
+        if (callback is Function(Map<String, dynamic>)) {
+          callback({'id': 'member-123'});
+        }
+        return Future.value({'id': 'member-123'});
+      });
 
       // Step 2: Mock messages fetch
       final mockMessages = [
         {'id': 'msg-1', 'subject': 'Hello'},
       ];
-      when(
-        () => mockFilterBuilderList.then(any()),
-      ).thenAnswer((_) async => mockMessages);
+      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
+        final callback = invocation.positionalArguments[0] as dynamic;
+        if (callback is Function(List<Map<String, dynamic>>)) {
+          callback(mockMessages);
+        }
+        return Future.value(mockMessages);
+      });
 
       final result = await repository.getMessages();
 
@@ -95,18 +103,24 @@ void main() {
     });
 
     test('getUnreadMessageCount returns count', () async {
-      when(
-        () => mockFilterBuilderList.single(),
-      ).thenAnswer((_) => mockTransformBuilderMap);
-      when(
-        () => mockTransformBuilderMap.then(any()),
-      ).thenAnswer((_) async => {'id': 'member-123'});
-      when(() => mockFilterBuilderList.then(any())).thenAnswer(
-        (_) async => [
+      when(() => mockTransformBuilderMap.then(any())).thenAnswer((invocation) {
+        final callback = invocation.positionalArguments[0] as dynamic;
+        if (callback is Function(Map<String, dynamic>)) {
+          callback({'id': 'member-123'});
+        }
+        return Future.value({'id': 'member-123'});
+      });
+      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
+        final mockData = [
           {'id': 1},
           {'id': 2},
-        ],
-      );
+        ];
+        final callback = invocation.positionalArguments[0] as dynamic;
+        if (callback is Function(List<Map<String, dynamic>>)) {
+          callback(mockData);
+        }
+        return Future.value(mockData);
+      });
 
       final count = await repository.getUnreadMessageCount();
 
@@ -117,9 +131,13 @@ void main() {
       final mockData = [
         {'id': 'notif-1'},
       ];
-      when(
-        () => mockFilterBuilderList.then(any()),
-      ).thenAnswer((_) async => mockData);
+      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
+        final callback = invocation.positionalArguments[0] as dynamic;
+        if (callback is Function(List<Map<String, dynamic>>)) {
+          callback(mockData);
+        }
+        return Future.value(mockData);
+      });
 
       final result = await repository.getNotifications();
 
