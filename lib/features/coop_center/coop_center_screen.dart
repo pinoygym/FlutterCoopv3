@@ -48,171 +48,250 @@ class _CoopCenterScreenState extends ConsumerState<CoopCenterScreen>
   }
 }
 
-class _GlobalTaskList extends ConsumerWidget {
+class _GlobalTaskList extends ConsumerStatefulWidget {
   const _GlobalTaskList();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: ref.read(projectRepositoryProvider).getAllTasksWithDetails(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
+  ConsumerState<_GlobalTaskList> createState() => _GlobalTaskListState();
+}
 
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
-        }
+class _GlobalTaskListState extends ConsumerState<_GlobalTaskList> {
+  final List<Map<String, dynamic>> _tasks = [];
+  final ScrollController _scrollController = ScrollController();
 
-        final tasks = snapshot.data ?? [];
+  int _page = 0;
+  final int _limit = 20;
+  bool _isLoading = false;
+  bool _hasMore = true;
 
-        if (tasks.isEmpty) {
-          return const Center(child: Text('No tasks found'));
-        }
+  @override
+  void initState() {
+    super.initState();
+    _fetchTasks();
+    _scrollController.addListener(_onScroll);
+  }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(8),
-          itemCount: tasks.length,
-          itemBuilder: (context, index) {
-            final task = tasks[index];
-            final member = task['members'];
-            final project = task['projects'];
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
-            final assigneeName = member != null ? member['name'] : 'Unassigned';
-            final projectTitle = project != null
-                ? project['title']
-                : 'Unknown Project';
-            final status = task['status'] as String? ?? 'TODO';
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isLoading &&
+        _hasMore) {
+      _fetchTasks();
+    }
+  }
 
-            return Card(
-              elevation: 2,
-              margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-              child: ListTile(
-                leading: Icon(
-                  status == 'DONE' ? Icons.check_circle : Icons.circle_outlined,
-                  color: status == 'DONE' ? Colors.green : Colors.grey,
-                ),
-                title: Text(
-                  task['title'] as String? ?? 'Untitled Task',
-                  style: TextStyle(
-                    decoration: status == 'DONE'
-                        ? TextDecoration.lineThrough
-                        : null,
-                    fontWeight: FontWeight.bold,
+  Future<void> _fetchTasks({bool refresh = false}) async {
+    if (_isLoading) return;
+
+    if (refresh) {
+      setState(() {
+        _page = 0;
+        _tasks.clear();
+        _hasMore = true;
+      });
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final repository = ref.read(projectRepositoryProvider);
+      final newTasks = await repository.getTasksWithDetails(
+        page: _page,
+        limit: _limit,
+      );
+
+      if (mounted) {
+        setState(() {
+          _tasks.addAll(newTasks);
+          _isLoading = false;
+          _hasMore = newTasks.length == _limit;
+          _page++;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: () => _fetchTasks(refresh: true),
+      child: _tasks.isEmpty && _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _tasks.isEmpty
+          ? const Center(child: Text('No tasks found'))
+          : ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(8),
+              itemCount: _tasks.length + (_hasMore ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == _tasks.length) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+
+                final task = _tasks[index];
+                final member = task['members'];
+                final project = task['projects'];
+
+                final assigneeName = member != null
+                    ? member['name']
+                    : 'Unassigned';
+                final projectTitle = project != null
+                    ? project['title']
+                    : 'Unknown Project';
+                final status = task['status'] as String? ?? 'TODO';
+
+                return Card(
+                  elevation: 2,
+                  margin: const EdgeInsets.symmetric(
+                    vertical: 4,
+                    horizontal: 8,
                   ),
-                ),
-                subtitle: Text('$projectTitle • Assigned to: $assigneeName'),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Checkbox(
-                      value: status == 'DONE',
-                      onChanged: (value) async {
+                  child: ListTile(
+                    leading: Icon(
+                      status == 'DONE'
+                          ? Icons.check_circle
+                          : Icons.circle_outlined,
+                      color: status == 'DONE' ? Colors.green : Colors.grey,
+                    ),
+                    title: Text(
+                      task['title'] as String? ?? 'Untitled Task',
+                      style: TextStyle(
+                        decoration: status == 'DONE'
+                            ? TextDecoration.lineThrough
+                            : null,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '$projectTitle • Assigned to: $assigneeName',
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          value: status == 'DONE',
+                          onChanged: (value) async {
+                            try {
+                              final repository = ref.read(
+                                projectRepositoryProvider,
+                              );
+                              await repository.updateTask(task['id'], {
+                                'status': value == true ? 'DONE' : 'TODO',
+                              });
+                              _fetchTasks(refresh: true);
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Error updating task: $e'),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: const Text('Delete Task'),
+                                content: const Text(
+                                  'Are you sure you want to delete this task?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(context, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(context, true),
+                                    child: const Text(
+                                      'Delete',
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+
+                            if (confirm == true) {
+                              try {
+                                final repository = ref.read(
+                                  projectRepositoryProvider,
+                                );
+                                await repository.deleteTask(task['id']);
+                                _fetchTasks(refresh: true);
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Error: $e')),
+                                  );
+                                }
+                              }
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                    onTap: () async {
+                      if (task['project_id'] != null) {
                         try {
                           final repository = ref.read(
                             projectRepositoryProvider,
                           );
-                          await repository.updateTask(task['id'], {
-                            'status': value == true ? 'DONE' : 'TODO',
-                          });
-                          // Refresh UI
-                          if (context.mounted) {
-                            (context as Element).markNeedsBuild();
+                          final projectData = await repository.getProjectById(
+                            task['project_id'],
+                          );
+
+                          if (mounted) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    ProjectDetailScreen(project: projectData),
+                              ),
+                            );
                           }
                         } catch (e) {
-                          if (context.mounted) {
+                          if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Error updating task: $e'),
+                                content: Text('Could not load project: $e'),
                               ),
                             );
                           }
                         }
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.delete_outline,
-                        color: Colors.grey,
-                      ),
-                      onPressed: () async {
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('Delete Task'),
-                            content: const Text(
-                              'Are you sure you want to delete this task?',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: const Text('Cancel'),
-                              ),
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: const Text(
-                                  'Delete',
-                                  style: TextStyle(color: Colors.red),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-
-                        if (confirm == true) {
-                          try {
-                            final repository = ref.read(
-                              projectRepositoryProvider,
-                            );
-                            await repository.deleteTask(task['id']);
-                            // Refresh UI
-                            if (context.mounted) {
-                              (context as Element).markNeedsBuild();
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e')),
-                              );
-                            }
-                          }
-                        }
-                      },
-                    ),
-                  ],
-                ),
-                onTap: () async {
-                  // Navigate to project detail
-                  if (task['project_id'] != null) {
-                    try {
-                      final repository = ref.read(projectRepositoryProvider);
-                      final projectData = await repository.getProjectById(
-                        task['project_id'],
-                      );
-
-                      if (context.mounted) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                ProjectDetailScreen(project: projectData),
-                          ),
-                        );
                       }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Could not load project: $e')),
-                        );
-                      }
-                    }
-                  }
-                },
-              ),
-            );
-          },
-        );
-      },
+                    },
+                  ),
+                );
+              },
+            ),
     );
   }
 }

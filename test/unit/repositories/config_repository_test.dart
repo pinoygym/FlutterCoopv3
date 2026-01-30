@@ -16,7 +16,7 @@ void main() {
 
     repository = ConfigRepository(client: mockClient);
 
-    // Use thenAnswer for ALL builder methods to bypass mocktail's Future detection.
+    // Using thenAnswer for ALL builder methods to bypass mocktail's Future detection.
     when(() => mockClient.from(any())).thenAnswer((_) => mockQueryBuilder);
     when(
       () => mockQueryBuilder.select(any()),
@@ -35,10 +35,10 @@ void main() {
         () => mockFilterBuilder.maybeSingle(),
       ).thenAnswer((_) => mockTransform);
 
-      // PostgrestTransformBuilder.then() expects a Future.
+      // When maybeSingle() is awaited, it calls .then(onValue).
       when(() => mockTransform.then(any())).thenAnswer((invocation) {
         final callback = invocation.positionalArguments[0] as dynamic;
-        final result = callback({'value': '1.0.0'});
+        final dynamic result = callback({'value': '1.0.0'});
         // IMPORTANT: The return value of maybeSingle().then(...) MUST BE A FUTURE.
         return result is Future ? result : Future.value(result);
       });
@@ -57,7 +57,7 @@ void main() {
 
       when(() => mockTransform.then(any())).thenAnswer((invocation) {
         final callback = invocation.positionalArguments[0] as dynamic;
-        final result = callback(null);
+        final dynamic result = callback(null);
         return result is Future ? result : Future.value(result);
       });
 

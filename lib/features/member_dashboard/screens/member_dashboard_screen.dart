@@ -27,11 +27,26 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
   int _currentIndex = 0;
   late PageController _pageController;
 
+  final ScrollController _txScrollController = ScrollController();
+  int _txPage = 0;
+  bool _isLoadingMoreTx = false;
+  bool _hasMoreTx = true;
+
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
     _loadMemberData();
+    _txScrollController.addListener(_onTxScroll);
+  }
+
+  void _onTxScroll() {
+    if (_txScrollController.position.pixels >=
+            _txScrollController.position.maxScrollExtent - 200 &&
+        !_isLoadingMoreTx &&
+        _hasMoreTx) {
+      _fetchMoreTransactions();
+    }
   }
 
   @override
@@ -47,15 +62,22 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
       // Load Profile
       final memberResponse = await repository.getCurrentMemberProfile();
 
-      // Load Lands and Transactions
+      // Load Lands
       final landsResponse = await repository.getMemberLands();
-      final transactionsResponse = await repository.getMemberTransactions();
+
+      // Load first page of Transactions
+      _txPage = 0;
+      final transactionsResponse = await repository.getMemberTransactions(
+        page: _txPage,
+      );
 
       if (mounted) {
         setState(() {
           _memberData = memberResponse;
           _lands = landsResponse;
           _transactions = transactionsResponse;
+          _hasMoreTx = transactionsResponse.length == 20;
+          _txPage++;
           _isLoading = false;
         });
       }
@@ -63,6 +85,33 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
       debugPrint('Error loading member data: $e');
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _fetchMoreTransactions() async {
+    if (_isLoadingMoreTx || !_hasMoreTx) return;
+
+    setState(() => _isLoadingMoreTx = true);
+
+    try {
+      final repository = ref.read(memberDashboardRepositoryProvider);
+      final newTransactions = await repository.getMemberTransactions(
+        page: _txPage,
+      );
+
+      if (mounted) {
+        setState(() {
+          _transactions.addAll(newTransactions);
+          _hasMoreTx = newTransactions.length == 20;
+          _txPage++;
+          _isLoadingMoreTx = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching more transactions: $e');
+      if (mounted) {
+        setState(() => _isLoadingMoreTx = false);
       }
     }
   }
@@ -313,122 +362,139 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
   }
 
   Widget _buildTransactionsPage(Map<String, dynamic> member) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Transaction History',
-            style: GoogleFonts.inter(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF0F172A),
+    if (_transactions.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.receipt_long_outlined,
+              size: 64,
+              color: Colors.grey,
             ),
-          ),
-          const SizedBox(height: 24),
-          if (_transactions.isEmpty)
-            Center(
-              child: Column(
-                children: [
-                  const SizedBox(height: 60),
-                  const Icon(
-                    Icons.receipt_long_outlined,
-                    size: 64,
-                    color: Colors.grey,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No transaction history found',
-                    style: GoogleFonts.inter(color: Colors.grey, fontSize: 16),
-                  ),
-                ],
+            const SizedBox(height: 16),
+            Text(
+              'No transaction history found',
+              style: GoogleFonts.inter(color: Colors.grey, fontSize: 16),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadMemberData,
+      child: ListView.builder(
+        controller: _txScrollController,
+        padding: const EdgeInsets.all(24),
+        itemCount: _transactions.length + (_hasMoreTx ? 1 : 0) + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Text(
+                'Transaction History',
+                style: GoogleFonts.inter(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
+                ),
               ),
-            )
-          else
-            ..._transactions.map((tx) {
-              final type = tx['type'] as String? ?? 'UNKNOWN';
-              final amount = (tx['amount'] as num?)?.toDouble() ?? 0.0;
-              final isPositive =
-                  type == 'CASH_IN' || type == 'SUBSIDY' || type == 'EARNINGS';
-              final currencyFormat = NumberFormat.currency(
-                locale: 'en_PH',
-                symbol: '₱',
-              );
+            );
+          }
 
-              IconData icon;
-              switch (type) {
-                case 'CASH_IN':
-                  icon = Icons.add_circle_outline;
-                case 'CASH_OUT':
-                  icon = Icons.remove_circle_outline;
-                case 'LOAN_PAYMENT':
-                  icon = Icons.payment;
-                case 'SHARE_CAPITAL_ADD':
-                  icon = Icons.account_balance_wallet;
-                default:
-                  icon = Icons.receipt_long;
-              }
+          if (index == _transactions.length + 1) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16.0),
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
 
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+          final tx = _transactions[index - 1];
+          final type = tx['type'] as String? ?? 'UNKNOWN';
+          final amount = (tx['amount'] as num?)?.toDouble() ?? 0.0;
+          final isPositive =
+              type == 'CASH_IN' || type == 'SUBSIDY' || type == 'EARNINGS';
+          final currencyFormat = NumberFormat.currency(
+            locale: 'en_PH',
+            symbol: '₱',
+          );
+
+          IconData icon;
+          switch (type) {
+            case 'CASH_IN':
+              icon = Icons.add_circle_outline;
+            case 'CASH_OUT':
+              icon = Icons.remove_circle_outline;
+            case 'LOAN_PAYMENT':
+              icon = Icons.payment;
+            case 'SHARE_CAPITAL_ADD':
+              icon = Icons.account_balance_wallet;
+            default:
+              icon = Icons.receipt_long;
+          }
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: (isPositive ? Colors.green : Colors.blue).withValues(
+                      alpha: 0.1,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    icon,
+                    color: isPositive ? Colors.green : Colors.blue,
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: (isPositive ? Colors.green : Colors.blue)
-                            .withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        type.replaceAll('_', ' '),
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
-                      child: Icon(
-                        icon,
-                        color: isPositive ? Colors.green : Colors.blue,
+                      Text(
+                        DateFormat(
+                          'MMM dd, yyyy • hh:mm a',
+                        ).format(DateTime.parse(tx['created_at'])),
+                        style: GoogleFonts.inter(
+                          color: Colors.grey,
+                          fontSize: 12,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            type.replaceAll('_', ' '),
-                            style: GoogleFonts.inter(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          Text(
-                            DateFormat(
-                              'MMM dd, yyyy • hh:mm a',
-                            ).format(DateTime.parse(tx['created_at'])),
-                            style: GoogleFonts.inter(
-                              color: Colors.grey,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      '${isPositive ? '+ ' : '- '}${currencyFormat.format(amount)}',
-                      style: GoogleFonts.inter(
-                        fontWeight: FontWeight.bold,
-                        color: isPositive ? Colors.green : Colors.red,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              );
-            }),
-        ],
+                Text(
+                  '${isPositive ? '+ ' : '- '}${currencyFormat.format(amount)}',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.bold,
+                    color: isPositive ? Colors.green : Colors.red,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

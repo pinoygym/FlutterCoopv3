@@ -17,19 +17,27 @@ class MockGoTrueClient extends Mock implements GoTrueClient {}
 class MockUser extends Mock implements User {}
 
 class MockPostgrestFilterBuilderList extends Mock
-    implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {}
+    implements
+        PostgrestFilterBuilder<List<Map<String, dynamic>>>,
+        Future<List<Map<String, dynamic>>> {}
 
 class MockPostgrestFilterBuilderMap extends Mock
-    implements PostgrestFilterBuilder<Map<String, dynamic>> {}
+    implements
+        PostgrestFilterBuilder<Map<String, dynamic>>,
+        Future<Map<String, dynamic>> {}
 
 class MockPostgrestTransformBuilderMap extends Mock
-    implements PostgrestTransformBuilder<Map<String, dynamic>> {}
+    implements
+        PostgrestTransformBuilder<Map<String, dynamic>>,
+        Future<Map<String, dynamic>> {}
 
 class MockPostgrestTransformBuilderMapNullable extends Mock
-    implements PostgrestTransformBuilder<Map<String, dynamic>?> {}
+    implements
+        PostgrestTransformBuilder<Map<String, dynamic>?>,
+        Future<Map<String, dynamic>?> {}
 
 class MockPostgrestTransformBuilderDynamic extends Mock
-    implements PostgrestTransformBuilder<dynamic> {}
+    implements PostgrestTransformBuilder<dynamic>, Future<dynamic> {}
 
 // Helper to setup basic Supabase mock chain
 void setupSupabaseMock(

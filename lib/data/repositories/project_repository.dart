@@ -73,20 +73,24 @@ class ProjectRepository extends BaseRepository {
     });
   }
 
-  // Tasks
-  /// Get all tasks with member and project details
-  Future<List<Map<String, dynamic>>> getAllTasksWithDetails() async {
+  /// Get tasks with member and project details with pagination
+  Future<List<Map<String, dynamic>>> getTasksWithDetails({
+    int page = 0,
+    int limit = 20,
+  }) async {
+    final cacheKey = '${_tasksCacheKey}_page_${page}_limit_$limit';
     try {
       final response = await client
           .from('tasks')
           .select('*, members(*), projects(*)')
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .range(page * limit, (page + 1) * limit - 1);
 
       final data = List<Map<String, dynamic>>.from(response);
-      await _cache.save(_tasksCacheKey, data);
+      await _cache.save(cacheKey, data);
       return data;
     } catch (e) {
-      final cached = await _cache.get(_tasksCacheKey);
+      final cached = await _cache.get(cacheKey);
       if (cached != null) return List<Map<String, dynamic>>.from(cached);
       rethrow;
     }

@@ -31,10 +31,11 @@ class MemberDashboardRepository extends BaseRepository {
     }
   }
 
-  /// Fetch transaction history for the current member
   Future<List<Map<String, dynamic>>> getMemberTransactions({
+    int page = 0,
     int limit = 20,
   }) async {
+    final cacheKey = '${_transactionsCacheKey}_page_$page';
     try {
       final user = client.auth.currentUser;
       if (user == null) return [];
@@ -44,13 +45,13 @@ class MemberDashboardRepository extends BaseRepository {
           .select()
           .eq('user_id', user.id)
           .order('created_at', ascending: false)
-          .limit(limit);
+          .range(page * limit, (page + 1) * limit - 1);
 
       final data = List<Map<String, dynamic>>.from(response);
-      await _cache.save(_transactionsCacheKey, data);
+      await _cache.save(cacheKey, data);
       return data;
     } catch (e) {
-      final cached = await _cache.get(_transactionsCacheKey);
+      final cached = await _cache.get(cacheKey);
       if (cached != null) return List<Map<String, dynamic>>.from(cached);
       return [];
     }

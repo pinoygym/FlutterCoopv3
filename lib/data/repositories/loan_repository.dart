@@ -12,12 +12,18 @@ class LoanRepository extends BaseRepository {
     int page = 0,
     int limit = 20,
     String? searchQuery,
+    String? status,
   }) async {
-    final cacheKey = '${_loansCacheKey}page_${page}_limit_$limit';
+    final cacheKey =
+        '${_loansCacheKey}page_${page}_limit_${limit}_status_$status';
     try {
       var query = client
           .from('loans')
           .select('*, members(*), loan_products(*)');
+
+      if (status != null) {
+        query = query.eq('status', status);
+      }
 
       if (searchQuery != null && searchQuery.isNotEmpty) {
         query = query.or('members.name.ilike.%$searchQuery%');

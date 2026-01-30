@@ -26,6 +26,7 @@ void main() {
     when(() => mockAuth.currentUser).thenAnswer((_) => mockUser);
     when(() => mockUser.id).thenAnswer((_) => 'user-123');
 
+    // Using thenAnswer for all chained methods to avoid mocktail Future detection issues
     when(() => mockClient.from(any())).thenAnswer((_) => mockQueryBuilder);
     when(
       () => mockQueryBuilder.select(any()),
@@ -52,24 +53,14 @@ void main() {
 
   group('InboxRepository', () {
     final mockMessages = [
-      {'id': 101, 'subject': 'Hello', 'body': 'World'},
+      {'id': 1, 'subject': 'Test', 'body': 'Test Body'},
     ];
 
     test('getMessages fetches from API', () async {
-      final mockMapBuilder = MockPostgrestTransformBuilderMap();
-      when(
-        () => mockFilterBuilderList.single(),
-      ).thenAnswer((_) => mockMapBuilder);
-      when(() => mockMapBuilder.then(any())).thenAnswer((inv) async {
-        final cb = inv.positionalArguments[0] as dynamic;
-        return cb({'id': 1});
-      });
-
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((
-        invocation,
-      ) async {
+      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
         final callback = invocation.positionalArguments[0] as dynamic;
-        return callback(mockMessages);
+        final result = callback(mockMessages);
+        return result is Future ? result : Future.value(result);
       });
 
       final result = await repository.getMessages();
@@ -77,23 +68,15 @@ void main() {
     });
 
     test('getUnreadMessageCount returns count', () async {
-      final mockMapBuilder = MockPostgrestTransformBuilderMap();
-      when(
-        () => mockFilterBuilderList.single(),
-      ).thenAnswer((_) => mockMapBuilder);
-      when(() => mockMapBuilder.then(any())).thenAnswer((inv) async {
-        final cb = inv.positionalArguments[0] as dynamic;
-        return cb({'id': 1});
-      });
-
       final mockUnread = [
         {'id': 1},
         {'id': 2},
       ];
 
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((inv) async {
+      when(() => mockFilterBuilderList.then(any())).thenAnswer((inv) {
         final cb = inv.positionalArguments[0] as dynamic;
-        return cb(mockUnread);
+        final result = cb(mockUnread);
+        return result is Future ? result : Future.value(result);
       });
 
       final result = await repository.getUnreadMessageCount();

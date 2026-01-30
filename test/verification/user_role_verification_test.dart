@@ -49,6 +49,7 @@ class MockMemberDashboardRepository extends Mock
   Future<List<Map<String, dynamic>>> getMemberLands() async => [];
   @override
   Future<List<Map<String, dynamic>>> getMemberTransactions({
+    int page = 0,
     int limit = 20,
   }) async => [];
   @override
