@@ -35,12 +35,10 @@ class MemberRepository extends BaseRepository {
       }
       return data;
     } catch (e) {
-      print('MemberRepository caught error: $e');
       if (searchQuery == null || searchQuery.isEmpty) {
         final cached = await _cache.get(cacheKey);
         if (cached != null) return List<Map<String, dynamic>>.from(cached);
       }
-      print('MemberRepository rethrowing error');
       rethrow;
     }
   }
