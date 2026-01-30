@@ -1,11 +1,17 @@
 import 'base_repository.dart';
+import '../../logic/cache_service.dart';
 
 class MemberDashboardRepository extends BaseRepository {
+  final _cache = CacheService();
   MemberDashboardRepository({super.client});
+
+  static const String _landsCacheKey = 'member_lands';
+  static const String _transactionsCacheKey = 'member_transactions';
+  static const String _profileCacheKey = 'member_profile_';
 
   /// Fetch all lands registered to the current member
   Future<List<Map<String, dynamic>>> getMemberLands() async {
-    return handleError(() async {
+    try {
       final user = client.auth.currentUser;
       if (user == null) return [];
 
@@ -15,15 +21,21 @@ class MemberDashboardRepository extends BaseRepository {
           .eq('user_id', user.id)
           .order('created_at', ascending: false);
 
-      return List<Map<String, dynamic>>.from(response);
-    });
+      final data = List<Map<String, dynamic>>.from(response);
+      await _cache.save(_landsCacheKey, data);
+      return data;
+    } catch (e) {
+      final cached = await _cache.get(_landsCacheKey);
+      if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      return [];
+    }
   }
 
   /// Fetch transaction history for the current member
   Future<List<Map<String, dynamic>>> getMemberTransactions({
     int limit = 20,
   }) async {
-    return handleError(() async {
+    try {
       final user = client.auth.currentUser;
       if (user == null) return [];
 
@@ -34,24 +46,38 @@ class MemberDashboardRepository extends BaseRepository {
           .order('created_at', ascending: false)
           .limit(limit);
 
-      return List<Map<String, dynamic>>.from(response);
-    });
+      final data = List<Map<String, dynamic>>.from(response);
+      await _cache.save(_transactionsCacheKey, data);
+      return data;
+    } catch (e) {
+      final cached = await _cache.get(_transactionsCacheKey);
+      if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      return [];
+    }
   }
 
   /// Fetch current member profile
   Future<Map<String, dynamic>?> getCurrentMemberProfile() async {
-    return handleError(() async {
-      final user = client.auth.currentUser;
-      if (user == null) return null;
+    final user = client.auth.currentUser;
+    if (user == null) return null;
+    final cacheKey = '$_profileCacheKey${user.id}';
 
+    try {
       final response = await client
           .from('members')
           .select()
           .eq('user_id', user.id)
           .maybeSingle();
 
+      if (response != null) {
+        await _cache.save(cacheKey, response);
+      }
       return response;
-    });
+    } catch (e) {
+      final cached = await _cache.get(cacheKey);
+      if (cached != null) return Map<String, dynamic>.from(cached);
+      return null;
+    }
   }
 
   /// Stream transactions for real-time updates

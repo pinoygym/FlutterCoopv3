@@ -9,6 +9,10 @@ import '../reports/reports_dashboard_screen.dart';
 import '../farm/farm_management_screen.dart';
 import '../id_station/id_station_screen.dart';
 import '../../providers/data_providers.dart';
+import '../../logic/version_check_service.dart';
+import '../legal/privacy_policy_screen.dart';
+import '../legal/terms_of_service_screen.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -22,11 +26,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   bool _isLoading = true;
   String? _error;
   int _currentIndex = 0;
+  VersionStatus _versionStatus = VersionStatus.upToDate;
+  String _appVersion = '';
 
   @override
   void initState() {
     super.initState();
     _loadStats();
+    _checkAppVersion();
+  }
+
+  Future<void> _checkAppVersion() async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    final status = await ref.read(versionCheckServiceProvider).checkVersion();
+    if (mounted) {
+      setState(() {
+        _appVersion = packageInfo.version;
+        _versionStatus = status;
+      });
+    }
   }
 
   Future<void> _loadStats() async {
@@ -55,13 +73,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final currencyFormat = NumberFormat.currency(locale: 'en_PH', symbol: '₱');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6), // Gray 100
+      backgroundColor: const Color(0xFFF3F4F6),
       body: Row(
         children: [
-          // Sidebar (Desktop/Tablet) - Hidden on mobile, can be added to drawer
           if (MediaQuery.of(context).size.width > 800) _buildSidebar(context),
-
-          // Main Content
           Expanded(
             child: CustomScrollView(
               slivers: [
@@ -82,7 +97,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
                   ),
                   actions: [
-                    // System Status
                     Container(
                       margin: const EdgeInsets.only(right: 16, top: 16),
                       padding: const EdgeInsets.symmetric(
@@ -94,17 +108,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: Colors.amber[100]!),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.local_activity,
                             color: Colors.amber,
                             size: 16,
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
-                            'System Online',
-                            style: TextStyle(
+                            _versionStatus == VersionStatus.updateRequired
+                                ? 'Update Required'
+                                : 'System Online',
+                            style: const TextStyle(
                               color: Colors.amber,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -115,6 +131,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                   ],
                 ),
+                if (_versionStatus != VersionStatus.upToDate &&
+                    _versionStatus != VersionStatus.error)
+                  SliverToBoxAdapter(child: _buildUpdateBanner()),
                 SliverPadding(
                   padding: const EdgeInsets.all(24),
                   sliver: SliverList(
@@ -161,6 +180,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                       const SizedBox(height: 16),
                       _buildRecentActivity(),
+                      const SizedBox(height: 32),
+                      if (_appVersion.isNotEmpty)
+                        Center(
+                          child: Text(
+                            'Version $_appVersion',
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 16),
                     ]),
                   ),
                 ),
@@ -271,22 +302,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'CoopLink',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 18,
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'CoopLink',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    Text(
-                      'BPACO',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                  ],
+                      Text(
+                        'BPACO',
+                        style: TextStyle(color: Colors.grey, fontSize: 12),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -370,6 +405,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           const Divider(color: Colors.white24),
           _buildNavItem(
             context,
+            Icons.privacy_tip_outlined,
+            'Privacy Policy',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+            ),
+          ),
+          _buildNavItem(
+            context,
+            Icons.description_outlined,
+            'Terms of Service',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TermsOfServiceScreen()),
+            ),
+          ),
+          const Divider(color: Colors.white24),
+          _buildNavItem(
+            context,
             Icons.logout,
             'Log Out',
             color: Colors.red[200],
@@ -411,11 +465,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               size: 20,
             ),
             const SizedBox(width: 16),
-            Text(
-              label,
-              style: TextStyle(
-                color: color ?? (isActive ? Colors.white : Colors.grey),
-                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: color ?? (isActive ? Colors.white : Colors.grey),
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -777,6 +834,47 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: isPositive ? Colors.green[600] : Colors.red[600],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUpdateBanner() {
+    final isRequired = _versionStatus == VersionStatus.updateRequired;
+    return Container(
+      width: double.infinity,
+      color: isRequired ? Colors.red[100] : Colors.blue[100],
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      child: Row(
+        children: [
+          Icon(
+            isRequired ? Icons.warning : Icons.info,
+            color: isRequired ? Colors.red : Colors.blue,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              isRequired
+                  ? 'A critical update is required to continue using the app.'
+                  : 'A new version of CoopLink is available.',
+              style: TextStyle(
+                color: isRequired ? Colors.red[900] : Colors.blue[900],
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              // TODO: Launch App Store / Play Store
+            },
+            child: Text(
+              isRequired ? 'UPDATE NOW' : 'DETAILS',
+              style: TextStyle(
+                color: isRequired ? Colors.red : Colors.blue,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],

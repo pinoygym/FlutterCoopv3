@@ -5,6 +5,8 @@ import '../../dashboard/dashboard_screen.dart';
 import '../../member_dashboard/screens/member_dashboard_screen.dart';
 import 'screens/login_screen.dart';
 
+import 'screens/pending_verification_screen.dart';
+
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
@@ -16,13 +18,24 @@ class AuthGate extends ConsumerWidget {
       data: (state) {
         final session = state.session;
         if (session != null) {
-          // User is logged in, now check their role
+          // User is logged in, now check their role and status
           final roleAsync = ref.watch(userRoleProvider(session.user.id));
 
           return roleAsync.when(
             data: (member) {
-              final role = member?['role'] ?? 'MEMBER';
-              if (role == 'ADMIN') {
+              if (member == null) {
+                return const Scaffold(
+                  body: Center(child: Text('User profile not found')),
+                );
+              }
+
+              final status = member['status'] ?? 'PENDING';
+              if (status == 'PENDING') {
+                return const PendingVerificationScreen();
+              }
+
+              final role = member['role'] ?? 'MEMBER';
+              if (role == 'ADMIN' || role == 'SUPER_ADMIN') {
                 return const DashboardScreen();
               } else {
                 return const MemberDashboardScreen();
