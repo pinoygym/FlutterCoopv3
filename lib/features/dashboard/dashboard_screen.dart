@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:loan_management_system/features/user/user_screen.dart';
 import 'package:intl/intl.dart';
 import '../member/member_list_screen.dart';
 import '../loan/loan_list_screen.dart';
@@ -7,9 +9,47 @@ import '../reports/reports_dashboard_screen.dart';
 import '../farm/farm_management_screen.dart';
 import '../id_station/id_station_screen.dart';
 import '../auth/services/auth_service.dart';
+import '../../providers/data_providers.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  Map<String, dynamic>? _stats;
+  bool _isLoading = true;
+  String? _error;
+  int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+
+  Future<void> _loadStats() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final repository = ref.read(dashboardRepositoryProvider);
+      final stats = await repository.getDashboardStats();
+      setState(() {
+        _stats = stats;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +128,25 @@ class DashboardScreen extends StatelessWidget {
                       const SizedBox(height: 24),
 
                       // Stats Grid
-                      _buildStatsGrid(currencyFormat),
+                      _isLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : _error != null
+                          ? Center(
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'Error: $_error',
+                                    style: const TextStyle(color: Colors.red),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  ElevatedButton(
+                                    onPressed: _loadStats,
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _buildStatsGrid(currencyFormat),
                       const SizedBox(height: 32),
 
                       // Main Charts & Quick Actions
@@ -112,8 +170,75 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
-      drawer: MediaQuery.of(context).size.width <= 800
-          ? Drawer(child: _buildSidebar(context))
+      bottomNavigationBar: MediaQuery.of(context).size.width <= 800
+          ? BottomNavigationBar(
+              currentIndex: _currentIndex,
+              onTap: (index) {
+                setState(() {
+                  _currentIndex = index;
+                });
+                // Handle navigation based on index
+                switch (index) {
+                  case 0:
+                    // Currently on Dashboard, maybe refresh?
+                    _loadStats();
+                    break;
+                  case 1:
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MemberListScreen(),
+                      ),
+                    );
+                    break;
+                  case 2:
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoanListScreen()),
+                    );
+                    break;
+                  case 3:
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ReportsDashboardScreen(),
+                      ),
+                    );
+                    break;
+                  case 4:
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const UserScreen()),
+                    );
+                    break;
+                }
+              },
+              type: BottomNavigationBarType.fixed,
+              selectedItemColor: const Color(0xFF004D20), // Heritage Green
+              unselectedItemColor: Colors.grey,
+              items: const [
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.dashboard),
+                  label: 'Dashboard',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.people),
+                  label: 'Members',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.monetization_on),
+                  label: 'Loans',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.analytics),
+                  label: 'Reports',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(Icons.person),
+                  label: 'User',
+                ),
+              ],
+            )
           : null,
     );
   }
@@ -131,8 +256,8 @@ class DashboardScreen extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 64,
+                  height: 64,
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -231,6 +356,16 @@ class DashboardScreen extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const ReportsDashboardScreen()),
             ),
           ),
+          // New User module navigation item
+          _buildNavItem(
+            context,
+            Icons.person,
+            'User',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const UserScreen()),
+            ),
+          ),
 
           const Spacer(),
           const Divider(color: Colors.white24),
@@ -291,6 +426,14 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _buildStatsGrid(NumberFormat currencyFormat) {
+    if (_stats == null) {
+      return const SizedBox.shrink();
+    }
+
+    final totalMembers = _stats!['total_members']?.toString() ?? '0';
+    final activeMembers = _stats!['active_members']?.toString() ?? '0';
+    final totalLoans = _stats!['total_loans_amount'] ?? 0.0;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final crossAxisCount = constraints.maxWidth < 600 ? 1 : 3;
@@ -302,16 +445,21 @@ class DashboardScreen extends StatelessWidget {
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
           children: [
-            _buildStatCard('Total Members', '1,245', Icons.people, Colors.blue),
+            _buildStatCard(
+              'Total Members',
+              totalMembers,
+              Icons.people,
+              Colors.blue,
+            ),
             _buildStatCard(
               'Active Members',
-              '982',
+              activeMembers,
               Icons.how_to_reg,
               Colors.green,
             ),
             _buildStatCard(
-              'Total Funds',
-              currencyFormat.format(12500000),
+              'Total Loans',
+              currencyFormat.format(totalLoans),
               Icons.account_balance_wallet,
               Colors.purple,
             ),

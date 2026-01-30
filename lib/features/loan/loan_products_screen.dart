@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import '../../database/supabase_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/data_providers.dart';
 
-class LoanProductsScreen extends StatefulWidget {
+class LoanProductsScreen extends ConsumerStatefulWidget {
   const LoanProductsScreen({super.key});
 
   @override
-  State<LoanProductsScreen> createState() => _LoanProductsScreenState();
+  ConsumerState<LoanProductsScreen> createState() => _LoanProductsScreenState();
 }
 
-class _LoanProductsScreenState extends State<LoanProductsScreen> {
+class _LoanProductsScreenState extends ConsumerState<LoanProductsScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _rateController = TextEditingController();
@@ -17,7 +18,8 @@ class _LoanProductsScreenState extends State<LoanProductsScreen> {
   Future<void> _addLoanProduct() async {
     if (_formKey.currentState!.validate()) {
       try {
-        await SupabaseService.createLoanProduct({
+        final repository = ref.read(loanRepositoryProvider);
+        await repository.createLoanProduct({
           'name': _nameController.text,
           'interest_rate': double.parse(_rateController.text),
           'duration_days': int.parse(_durationController.text),
@@ -96,10 +98,14 @@ class _LoanProductsScreenState extends State<LoanProductsScreen> {
         child: const Icon(Icons.add),
       ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: SupabaseService.getLoanProducts(),
+        future: ref.read(loanRepositoryProvider).getLoanProducts(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
           }
 
           final products = snapshot.data!;

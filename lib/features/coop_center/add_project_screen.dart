@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import '../../database/supabase_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/data_providers.dart';
 
-class AddProjectScreen extends StatefulWidget {
+class AddProjectScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic>? project;
   const AddProjectScreen({super.key, this.project});
 
   @override
-  State<AddProjectScreen> createState() => _AddProjectScreenState();
+  ConsumerState<AddProjectScreen> createState() => _AddProjectScreenState();
 }
 
-class _AddProjectScreenState extends State<AddProjectScreen> {
+class _AddProjectScreenState extends ConsumerState<AddProjectScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -38,10 +39,11 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
           'status': _selectedStatus,
         };
 
+        final repository = ref.read(projectRepositoryProvider);
         if (widget.project != null) {
-          await SupabaseService.updateProject(widget.project!['id'], data);
+          await repository.updateProject(widget.project!['id'], data);
         } else {
-          await SupabaseService.createProject(data);
+          await repository.createProject(data);
         }
 
         if (mounted) {
@@ -101,14 +103,20 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
                 validator: (v) => v!.isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-              StreamBuilder<List<Map<String, dynamic>>>(
-                stream: SupabaseService.getMembersStream(),
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: ref
+                    .read(memberRepositoryProvider)
+                    .getMembers(limit: 100),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
                     return const CircularProgressIndicator();
                   }
 
-                  final members = snapshot.data!;
+                  if (snapshot.hasError) {
+                    return Text('Error loading members: ${snapshot.error}');
+                  }
+
+                  final members = snapshot.data ?? [];
 
                   // Handle auto-selecting leader when editing
                   if (widget.project != null && _selectedLeader == null) {
@@ -139,7 +147,7 @@ class _AddProjectScreenState extends State<AddProjectScreen> {
                       labelText: 'Project Leader',
                       border: OutlineInputBorder(),
                     ),
-                    initialValue: _selectedLeader != null
+                    value: _selectedLeader != null
                         ? (_selectedLeader!['id'] as num).toInt()
                         : null,
                     items: members

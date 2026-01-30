@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import '../../database/supabase_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../providers/data_providers.dart';
 
-class CreateLoanScreen extends StatefulWidget {
+class CreateLoanScreen extends ConsumerStatefulWidget {
   const CreateLoanScreen({super.key});
 
   @override
-  State<CreateLoanScreen> createState() => _CreateLoanScreenState();
+  ConsumerState<CreateLoanScreen> createState() => _CreateLoanScreenState();
 }
 
-class _CreateLoanScreenState extends State<CreateLoanScreen> {
+class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
 
@@ -23,7 +24,8 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
   @override
   void initState() {
     super.initState();
-    _productsFuture = SupabaseService.getLoanProducts();
+    // Initialize products future using repository
+    _productsFuture = ref.read(loanRepositoryProvider).getLoanProducts();
   }
 
   void _calculateSchedule() {
@@ -52,7 +54,8 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
       final amount = double.parse(_amountController.text);
 
       try {
-        await SupabaseService.createLoan({
+        final repository = ref.read(loanRepositoryProvider);
+        await repository.createLoan({
           'member_id': _selectedMember!['id'],
           'product_id': _selectedProduct!['id'],
           'amount': amount,
@@ -61,7 +64,6 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
               .toIso8601String(), // Auto-disburse for simplicity
           'due_date': _schedulePreview.first['dueDate'].toIso8601String(),
         });
-        // Note: RepaymentSchedule table not implemented in current schema
 
         if (mounted) {
           ScaffoldMessenger.of(
@@ -94,11 +96,16 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
           child: ListView(
             children: [
               // Member Selection
-              StreamBuilder<List<Map<String, dynamic>>>(
-                stream: SupabaseService.getMembersStream(),
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: ref
+                    .read(memberRepositoryProvider)
+                    .getMembers(limit: 100),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
                     return const CircularProgressIndicator();
+                  }
+                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return const Text('No members found');
                   }
                   return DropdownButtonFormField<int>(
                     key: ValueKey(
@@ -109,7 +116,7 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                       labelText: 'Select Member',
                       border: OutlineInputBorder(),
                     ),
-                    initialValue: _selectedMember?['id'],
+                    value: _selectedMember?['id'],
                     items: snapshot.data!
                         .map(
                           (c) => DropdownMenuItem<int>(
@@ -137,8 +144,11 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _productsFuture,
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
                     return const CircularProgressIndicator();
+                  }
+                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return const Text('No loan types found');
                   }
                   return DropdownButtonFormField<int>(
                     key: ValueKey(
@@ -149,7 +159,7 @@ class _CreateLoanScreenState extends State<CreateLoanScreen> {
                       labelText: 'Select Loan Type',
                       border: OutlineInputBorder(),
                     ),
-                    initialValue: _selectedProduct?['id'],
+                    value: _selectedProduct?['id'],
                     items: snapshot.data!
                         .map(
                           (p) => DropdownMenuItem<int>(

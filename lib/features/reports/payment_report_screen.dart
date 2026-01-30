@@ -1,22 +1,27 @@
 import 'package:flutter/material.dart';
-import '../../database/supabase_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/data_providers.dart';
 import 'package:intl/intl.dart';
 
-class PaymentReportScreen extends StatelessWidget {
+class PaymentReportScreen extends ConsumerWidget {
   const PaymentReportScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('Payment Report')),
       body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: SupabaseService.getAllPaymentsWithDetails(),
+        future: ref.read(reportsRepositoryProvider).getAllPaymentsWithDetails(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final rows = snapshot.data!;
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+
+          final rows = snapshot.data ?? [];
           if (rows.isEmpty) {
             return const Center(child: Text('No payments recorded.'));
           }

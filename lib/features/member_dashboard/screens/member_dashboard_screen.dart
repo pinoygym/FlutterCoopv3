@@ -1,21 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/services/auth_service.dart';
 import '../../coop_center/coop_center_screen.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../../../providers/data_providers.dart';
+import 'send_money_screen.dart';
+import 'edit_profile_screen.dart';
 import 'qr_code_screen.dart';
+import '../../inbox/screens/inbox_screen.dart';
+import '../../qr_scanner/screens/qr_scanner_screen.dart';
 
-class MemberDashboardScreen extends StatefulWidget {
+class MemberDashboardScreen extends ConsumerStatefulWidget {
   const MemberDashboardScreen({super.key});
 
   @override
-  State<MemberDashboardScreen> createState() => _MemberDashboardScreenState();
+  ConsumerState<MemberDashboardScreen> createState() =>
+      _MemberDashboardScreenState();
 }
 
-class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
+class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
   Map<String, dynamic>? _memberData;
+  List<Map<String, dynamic>> _lands = [];
+  List<Map<String, dynamic>> _transactions = [];
   bool _isLoading = true;
   int _currentIndex = 0;
   late PageController _pageController;
@@ -35,22 +43,28 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
 
   Future<void> _loadMemberData() async {
     try {
-      final user = Supabase.instance.client.auth.currentUser;
-      if (user != null) {
-        final response = await Supabase.instance.client
-            .from('members')
-            .select()
-            .eq('user_id', user.id)
-            .single();
+      final repository = ref.read(memberDashboardRepositoryProvider);
 
+      // Load Profile
+      final memberResponse = await repository.getCurrentMemberProfile();
+
+      // Load Lands and Transactions
+      final landsResponse = await repository.getMemberLands();
+      final transactionsResponse = await repository.getMemberTransactions();
+
+      if (mounted) {
         setState(() {
-          _memberData = response;
+          _memberData = memberResponse;
+          _lands = landsResponse;
+          _transactions = transactionsResponse;
           _isLoading = false;
         });
       }
     } catch (e) {
       debugPrint('Error loading member data: $e');
-      setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -127,20 +141,43 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
           : null,
       // Bottom Navigation (Mobile/Tablet only)
       bottomNavigationBar: MediaQuery.of(context).size.width <= 900
-          ? MemberBottomNavBar(
-              currentIndex: _currentIndex,
-              onTap: (index) {
-                setState(() {
-                  _currentIndex = index;
-                });
-                _pageController.animateToPage(
-                  index,
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
+          ? StreamBuilder<int>(
+              stream: ref.read(inboxRepositoryProvider).getUnreadCountStream(),
+              builder: (context, snapshot) {
+                return MemberBottomNavBar(
+                  currentIndex: _currentIndex,
+                  unreadCount: snapshot.data ?? 0,
+                  onTap: (index) {
+                    setState(() {
+                      _currentIndex = index;
+                    });
+                    _pageController.animateToPage(
+                      index,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOut,
+                    );
+                  },
                 );
               },
             )
           : null,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const QRScannerScreen()),
+          );
+        },
+        backgroundColor: const Color(0xFF10B981),
+        icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
+        label: Text(
+          'Scan QR',
+          style: GoogleFonts.inter(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 
@@ -164,175 +201,111 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
 
   // Page 0: Home Dashboard
   Widget _buildHomePage(Map<String, dynamic> member) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'My Portal',
-                    style: GoogleFonts.inter(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
-                    ),
-                  ),
-                  Text(
-                    'Rice Farmer Dashboard',
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                ],
-              ),
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.white,
-                backgroundImage: member['profile_image'] != null
-                    ? NetworkImage(member['profile_image'])
-                    : null,
-                child: member['profile_image'] == null
-                    ? const Icon(Icons.person, color: Colors.grey)
-                    : null,
-              ),
-            ],
-          ),
-          const SizedBox(height: 32),
-
-          // Dashboard Content
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth > 900) {
-                return Row(
+    return RefreshIndicator(
+      onRefresh: _loadMemberData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      flex: 4,
-                      child: Column(
-                        children: [
-                          _buildDigitalIdCard(member),
-                          const SizedBox(height: 24),
-                          _buildLandCard(),
-                        ],
+                    Text(
+                      'My Portal',
+                      style: GoogleFonts.inter(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF0F172A),
                       ),
                     ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      flex: 6,
-                      child: Column(
-                        children: [
-                          _buildFinancialCard(member),
-                          const SizedBox(height: 24),
-                          _buildProfileCard(member),
-                          const SizedBox(height: 24),
-                          _buildTransactionsCard(),
-                        ],
+                    Text(
+                      'Rice Farmer Dashboard',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        color: const Color(0xFF64748B),
                       ),
                     ),
                   ],
-                );
-              } else {
-                return Column(
-                  children: [
-                    _buildDigitalIdCard(member),
-                    const SizedBox(height: 24),
-                    _buildFinancialCard(member),
-                    const SizedBox(height: 24),
-                    _buildProfileCard(member),
-                    const SizedBox(height: 24),
-                    _buildLandCard(),
-                    const SizedBox(height: 24),
-                    _buildTransactionsCard(),
-                  ],
-                );
-              }
-            },
-          ),
-        ],
+                ),
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Colors.white,
+                  backgroundImage: member['profile_image'] != null
+                      ? NetworkImage(member['profile_image'])
+                      : null,
+                  child: member['profile_image'] == null
+                      ? const Icon(Icons.person, color: Colors.grey)
+                      : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+
+            // Dashboard Content
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth > 900) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 4,
+                        child: Column(
+                          children: [
+                            _buildDigitalIdCard(member),
+                            const SizedBox(height: 24),
+                            _buildLandCard(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        flex: 6,
+                        child: Column(
+                          children: [
+                            _buildFinancialCard(member),
+                            const SizedBox(height: 24),
+                            _buildProfileCard(member),
+                            const SizedBox(height: 24),
+                            _buildTransactionsCard(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                } else {
+                  return Column(
+                    children: [
+                      _buildDigitalIdCard(member),
+                      const SizedBox(height: 24),
+                      _buildFinancialCard(member),
+                      const SizedBox(height: 24),
+                      _buildProfileCard(member),
+                      const SizedBox(height: 24),
+                      _buildLandCard(),
+                      const SizedBox(height: 24),
+                      _buildTransactionsCard(),
+                    ],
+                  );
+                }
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
 
   // Page 1: Inbox
   Widget _buildInboxPage(Map<String, dynamic> member) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Inbox',
-            style: GoogleFonts.inter(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF0F172A),
-            ),
-          ),
-          Text(
-            'Messages and Notifications',
-            style: GoogleFonts.inter(
-              fontSize: 14,
-              color: const Color(0xFF64748B),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Placeholder for inbox content
-          Container(
-            padding: const EdgeInsets.all(40),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.inbox_rounded,
-                    size: 80,
-                    color: const Color(0xFF10B981).withValues(alpha: 0.3),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No messages yet',
-                    style: GoogleFonts.inter(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Your notifications and messages will appear here',
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      color: const Color(0xFF94A3B8),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    // Import the InboxScreen from the inbox feature
+    return const InboxScreen();
   }
 
   // Page 2: QR Code
@@ -340,7 +313,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
     return QRCodeScreen(memberData: member);
   }
 
-  // Page 3: Transactions
   Widget _buildTransactionsPage(Map<String, dynamic> member) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -356,7 +328,107 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          _buildTransactionsCard(),
+          if (_transactions.isEmpty)
+            Center(
+              child: Column(
+                children: [
+                  const SizedBox(height: 60),
+                  const Icon(
+                    Icons.receipt_long_outlined,
+                    size: 64,
+                    color: Colors.grey,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No transaction history found',
+                    style: GoogleFonts.inter(color: Colors.grey, fontSize: 16),
+                  ),
+                ],
+              ),
+            )
+          else
+            ..._transactions.map((tx) {
+              final type = tx['type'] as String? ?? 'UNKNOWN';
+              final amount = (tx['amount'] as num?)?.toDouble() ?? 0.0;
+              final isPositive =
+                  type == 'CASH_IN' || type == 'SUBSIDY' || type == 'EARNINGS';
+              final currencyFormat = NumberFormat.currency(
+                locale: 'en_PH',
+                symbol: '₱',
+              );
+
+              IconData icon;
+              switch (type) {
+                case 'CASH_IN':
+                  icon = Icons.add_circle_outline;
+                case 'CASH_OUT':
+                  icon = Icons.remove_circle_outline;
+                case 'LOAN_PAYMENT':
+                  icon = Icons.payment;
+                case 'SHARE_CAPITAL_ADD':
+                  icon = Icons.account_balance_wallet;
+                default:
+                  icon = Icons.receipt_long;
+              }
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: (isPositive ? Colors.green : Colors.blue)
+                            .withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon,
+                        color: isPositive ? Colors.green : Colors.blue,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            type.replaceAll('_', ' '),
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          Text(
+                            DateFormat(
+                              'MMM dd, yyyy • hh:mm a',
+                            ).format(DateTime.parse(tx['created_at'])),
+                            style: GoogleFonts.inter(
+                              color: Colors.grey,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '${isPositive ? '+ ' : '- '}${currencyFormat.format(amount)}',
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.bold,
+                        color: isPositive ? Colors.green : Colors.red,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
         ],
       ),
     );
@@ -365,6 +437,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
   // Page 4: Profile
   Widget _buildProfilePage(Map<String, dynamic> member) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -379,8 +452,59 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
           ),
           const SizedBox(height: 24),
           _buildProfileCard(member),
-          const SizedBox(height: 24),
-          _buildLandCard(),
+          const SizedBox(height: 32),
+          Text(
+            'My Registered Lands',
+            style: GoogleFonts.inter(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (_lands.isEmpty)
+            _buildLandCard() // Shows the "empty" state card
+          else
+            ..._lands.map(
+              (land) => Padding(
+                padding: const EdgeInsets.only(bottom: 16.0),
+                child: _buildLandCardForList(land),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLandCardForList(Map<String, dynamic> land) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                land['name'] ?? 'Untitled Land',
+                style: GoogleFonts.inter(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              const Icon(Icons.landscape, color: Color(0xFF10B981)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildDetailRow('Size', '${land['size_hectares'] ?? 0} Hectares'),
+          _buildDetailRow('Location', land['location'] ?? 'N/A'),
+          _buildDetailRow('Crop Type', land['crop_type'] ?? 'N/A'),
         ],
       ),
     );
@@ -398,8 +522,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 80,
+                height: 80,
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -542,8 +666,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
               opacity: 0.05,
               child: Image.asset(
                 'assets/logo/coop_logo.png',
-                width: 150,
-                height: 150,
+                width: 300,
+                height: 300,
                 fit: BoxFit.contain,
               ),
             ),
@@ -778,10 +902,24 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildQuickAction(Icons.add_circle, 'Cash In'),
-              _buildQuickAction(Icons.send, 'Send'),
-              _buildQuickAction(Icons.receipt_long, 'Pay Bills'),
-              _buildQuickAction(Icons.monetization_on, 'Loan'),
+              _buildQuickAction(Icons.add_circle, 'Cash In', () {}),
+              _buildQuickAction(Icons.send, 'Send', () {
+                if (_memberData != null) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          SendMoneyScreen(senderData: _memberData!),
+                    ),
+                  ).then((success) {
+                    if (success == true) {
+                      _loadMemberData(); // Refresh balance
+                    }
+                  });
+                }
+              }),
+              _buildQuickAction(Icons.receipt_long, 'Pay Bills', () {}),
+              _buildQuickAction(Icons.monetization_on, 'Loan', () {}),
             ],
           ),
         ],
@@ -789,25 +927,28 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
     );
   }
 
-  Widget _buildQuickAction(IconData icon, String label) {
-    return Column(
-      children: [
-        Container(
-          width: 50,
-          height: 50,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+  Widget _buildQuickAction(IconData icon, String label, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+            ),
+            child: Icon(icon, color: Colors.white),
           ),
-          child: Icon(icon, color: Colors.white),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: GoogleFonts.inter(color: Colors.white70, fontSize: 12),
-        ),
-      ],
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: GoogleFonts.inter(color: Colors.white70, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 
@@ -855,11 +996,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
                 ),
               ),
               IconButton(
-                onPressed: () {},
-                icon: const Icon(
-                  Icons.volume_up_outlined,
-                  color: Color(0xFF64748B),
-                ),
+                icon: const Icon(Icons.edit, color: Color(0xFF10B981)),
+                onPressed: () {
+                  if (_memberData != null) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            EditProfileScreen(memberData: _memberData!),
+                      ),
+                    ).then((success) {
+                      if (success == true) {
+                        _loadMemberData();
+                      }
+                    });
+                  }
+                },
               ),
             ],
           ),
@@ -914,6 +1066,34 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
   }
 
   Widget _buildLandCard() {
+    if (_lands.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Center(
+          child: Column(
+            children: [
+              const Icon(
+                Icons.landscape_outlined,
+                size: 48,
+                color: Colors.grey,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'No lands registered yet',
+                style: GoogleFonts.inter(color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final land = _lands.first;
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -949,18 +1129,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
             ],
           ),
           const SizedBox(height: 24),
-
-          _buildDetailRow('Farm Name', 'Bautista Rice Terraces'),
+          _buildDetailRow('Farm Name', land['name'] ?? 'N/A'),
           const Divider(height: 24),
-          _buildDetailRow('Size', '4.5 Hectares'),
+          _buildDetailRow('Size', '${land['size_hectares'] ?? 0} Hectares'),
           const Divider(height: 24),
-          _buildDetailRow(
-            'Yield Level',
-            'High (95%)',
-            color: const Color(0xFF10B981),
-          ),
+          _buildDetailRow('Location', land['location'] ?? 'N/A'),
           const Divider(height: 24),
-          _buildDetailRow('Crop Type', 'Rice (Palay)'),
+          _buildDetailRow('Crop Type', land['crop_type'] ?? 'N/A'),
         ],
       ),
     );
@@ -970,12 +1145,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: GoogleFonts.inter(color: const Color(0xFF64748B))),
         Text(
-          value,
+          label,
           style: GoogleFonts.inter(
-            color: color ?? const Color(0xFF0F172A),
-            fontWeight: FontWeight.w600,
+            color: const Color(0xFF64748B),
+            fontSize: 13,
+          ),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: GoogleFonts.inter(
+              color: color ?? const Color(0xFF0F172A),
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
           ),
         ),
       ],
@@ -1012,7 +1197,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
                 ),
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: () {
+                  setState(() => _currentIndex = 3);
+                  _pageController.animateToPage(
+                    3,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                  );
+                },
                 child: Text(
                   'View All',
                   style: GoogleFonts.inter(color: const Color(0xFF10B981)),
@@ -1021,27 +1213,49 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          _buildTransactionItem(
-            Icons.call_received,
-            'Subsidy Received',
-            'Gov Program',
-            '+ 5,000.00',
-            true,
-          ),
-          _buildTransactionItem(
-            Icons.payment,
-            'Loan Payment',
-            'Monthly Installment',
-            '- 1,200.00',
-            false,
-          ),
-          _buildTransactionItem(
-            Icons.shopping_cart,
-            'Fertilizer Purchase',
-            'Coop Store',
-            '- 3,500.00',
-            false,
-          ),
+          if (_transactions.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Text(
+                  'No recent transactions',
+                  style: GoogleFonts.inter(color: Colors.grey),
+                ),
+              ),
+            )
+          else
+            ..._transactions.take(3).map((tx) {
+              final type = tx['type'] as String? ?? 'UNKNOWN';
+              final amount = (tx['amount'] as num?)?.toDouble() ?? 0.0;
+              final isPositive =
+                  type == 'CASH_IN' || type == 'SUBSIDY' || type == 'EARNINGS';
+              final currencyFormat = NumberFormat.currency(
+                locale: 'en_PH',
+                symbol: '₱',
+              );
+
+              IconData icon;
+              switch (type) {
+                case 'CASH_IN':
+                  icon = Icons.add_circle_outline;
+                case 'CASH_OUT':
+                  icon = Icons.remove_circle_outline;
+                case 'LOAN_PAYMENT':
+                  icon = Icons.payment;
+                case 'SHARE_CAPITAL_ADD':
+                  icon = Icons.account_balance_wallet;
+                default:
+                  icon = Icons.receipt_long;
+              }
+
+              return _buildTransactionItem(
+                icon,
+                type.replaceAll('_', ' '),
+                tx['description'] ?? 'No description',
+                '${isPositive ? '+ ' : '- '}${currencyFormat.format(amount)}',
+                isPositive,
+              );
+            }),
         ],
       ),
     );

@@ -23,6 +23,7 @@ build/web/
 node_modules/
 dist/
 .env
+.env.*
 
 # Logs
 *.log
