@@ -71,9 +71,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final currencyFormat = NumberFormat.currency(locale: 'en_PH', symbol: '₱');
+    final userId =
+        ref.read(authRepositoryProvider).currentSession?.user.id ?? '';
+    final userRoleAsync = ref.watch(userRoleProvider(userId));
+    final isAdmin = userRoleAsync.maybeWhen(
+      data: (user) =>
+          user?['role'] == 'ADMIN' || user?['role'] == 'SUPER_ADMIN',
+      orElse: () => false,
+    );
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
+      drawer: isAdmin && MediaQuery.of(context).size.width <= 800
+          ? Drawer(child: _buildSidebar(context))
+          : null,
       body: Row(
         children: [
           if (MediaQuery.of(context).size.width > 800) _buildSidebar(context),
@@ -87,14 +98,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   backgroundColor: Colors.white,
                   flexibleSpace: FlexibleSpaceBar(
                     title: const Text(
-                      'Cooperative Overview',
+                      'BPACO APP',
                       style: TextStyle(
                         color: Colors.black87,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     centerTitle: false,
-                    titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
+                    titlePadding: EdgeInsets.only(
+                      left: isAdmin && MediaQuery.of(context).size.width <= 800
+                          ? 56
+                          : 20,
+                      bottom: 16,
+                    ),
                   ),
                   actions: [
                     Container(
@@ -635,50 +651,109 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Quick Actions',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Cooperative Modules',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              TextButton(onPressed: () {}, child: const Text('View All')),
+            ],
           ),
           const SizedBox(height: 16),
-          _buildActionButton(
-            context,
-            'Register New Member',
-            Icons.person_add,
-            Colors.green,
-            () {
-              Navigator.push(
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 16,
+            crossAxisSpacing: 16,
+            childAspectRatio: 0.85,
+            children: [
+              _buildModuleIcon(
                 context,
-                MaterialPageRoute(builder: (_) => const MemberListScreen()),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          _buildActionButton(
-            context,
-            'Generate Weekly Report',
-            Icons.file_copy,
-            Colors.blue,
-            () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ReportsDashboardScreen(),
+                'Members',
+                Icons.people,
+                Colors.blue,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MemberListScreen()),
                 ),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          _buildActionButton(
-            context,
-            'Issue ID Card',
-            Icons.badge,
-            Colors.orange,
-            () {
-              Navigator.push(
+              ),
+              _buildModuleIcon(
                 context,
-                MaterialPageRoute(builder: (_) => const IDStationScreen()),
-              );
-            },
+                'Loans',
+                Icons.monetization_on,
+                Colors.green,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoanListScreen()),
+                ),
+              ),
+              _buildModuleIcon(
+                context,
+                'Coop Hub',
+                Icons.business_center,
+                Colors.orange,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CoopCenterScreen()),
+                ),
+              ),
+              _buildModuleIcon(
+                context,
+                'ID Station',
+                Icons.badge,
+                Colors.amber,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const IDStationScreen()),
+                ),
+              ),
+              _buildModuleIcon(
+                context,
+                'Farm Mgmt',
+                Icons.agriculture,
+                Colors.teal,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const FarmManagementScreen(),
+                  ),
+                ),
+              ),
+              _buildModuleIcon(
+                context,
+                'Reports',
+                Icons.bar_chart,
+                Colors.purple,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ReportsDashboardScreen(),
+                  ),
+                ),
+              ),
+              _buildModuleIcon(
+                context,
+                'Users',
+                Icons.admin_panel_settings,
+                Colors.indigo,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const UserManagementScreen(),
+                  ),
+                ),
+              ),
+              _buildModuleIcon(
+                context,
+                'Settings',
+                Icons.settings,
+                Colors.grey,
+                () {},
+              ),
+            ],
           ),
         ],
       ),
@@ -701,47 +776,39 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
   }
 
-  Widget _buildActionButton(
+  Widget _buildModuleIcon(
     BuildContext context,
     String label,
     IconData icon,
-    MaterialColor color,
+    Color color,
     VoidCallback onTap,
   ) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: color[50],
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Icon(icon, color: color[700], size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: color[900],
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(16),
             ),
-            Icon(Icons.chevron_right, color: color[300]),
-          ],
-        ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

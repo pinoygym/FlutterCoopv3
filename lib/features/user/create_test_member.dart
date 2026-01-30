@@ -7,5 +7,6 @@ Future<void> main() async {
     password: 'TestPass123!',
     name: 'Test Member',
   );
+  // ignore: avoid_print
   print('Test member created successfully');
 }

@@ -115,12 +115,12 @@ class _GlobalTaskListState extends ConsumerState<_GlobalTaskList> {
         });
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-      }
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
     }
   }
 
@@ -198,13 +198,12 @@ class _GlobalTaskListState extends ConsumerState<_GlobalTaskList> {
                               });
                               _fetchTasks(refresh: true);
                             } catch (e) {
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Error updating task: $e'),
-                                  ),
-                                );
-                              }
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Error updating task: $e'),
+                                ),
+                              );
                             }
                           },
                         ),
@@ -247,11 +246,11 @@ class _GlobalTaskListState extends ConsumerState<_GlobalTaskList> {
                                 await repository.deleteTask(task['id']);
                                 _fetchTasks(refresh: true);
                               } catch (e) {
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Error: $e')),
-                                  );
-                                }
+                                if (!mounted) return;
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Error: $e')),
+                                );
                               }
                             }
                           },
@@ -268,23 +267,23 @@ class _GlobalTaskListState extends ConsumerState<_GlobalTaskList> {
                             task['project_id'],
                           );
 
-                          if (mounted) {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    ProjectDetailScreen(project: projectData),
-                              ),
-                            );
-                          }
+                          if (!mounted) return;
+                          if (!context.mounted) return;
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ProjectDetailScreen(project: projectData),
+                            ),
+                          );
                         } catch (e) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Could not load project: $e'),
-                              ),
-                            );
-                          }
+                          if (!mounted) return;
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Could not load project: $e'),
+                            ),
+                          );
                         }
                       }
                     },

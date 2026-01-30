@@ -66,7 +66,7 @@ void main() {
       expect(result, equals(mockProjects));
     });
 
-    test('createProject calls insert', skip: true, () async {
+    test('createProject calls insert', () async {
       final newProject = {'name': 'New Project'};
 
       when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {

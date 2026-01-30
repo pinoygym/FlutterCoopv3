@@ -36,7 +36,9 @@ void main() {
     // Act
     await tester.enterText(find.byType(TextField).at(0), 'test@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'wrongpassword');
-    await tester.tap(find.text('Login'));
+    final signInButtonFinder = find.text('Sign In');
+    await tester.ensureVisible(signInButtonFinder);
+    await tester.tap(signInButtonFinder);
     await tester.pumpAndSettle();
 
     // Assert

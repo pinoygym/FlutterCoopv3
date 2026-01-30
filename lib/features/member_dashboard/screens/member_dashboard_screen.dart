@@ -10,6 +10,10 @@ import 'edit_profile_screen.dart';
 import 'qr_code_screen.dart';
 import '../../inbox/screens/inbox_screen.dart';
 import '../../qr_scanner/screens/qr_scanner_screen.dart';
+import '../../farm/farm_management_screen.dart';
+import '../../reports/reports_dashboard_screen.dart';
+import '../../id_station/id_station_screen.dart';
+// import '../../loan/loan_list_screen.dart'; // Removed as requested to replace Loans with QR
 
 class MemberDashboardScreen extends ConsumerStatefulWidget {
   const MemberDashboardScreen({super.key});
@@ -334,6 +338,10 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
                       const SizedBox(height: 24),
                       _buildFinancialCard(member),
                       const SizedBox(height: 24),
+                      _buildServicesGrid(context),
+                      const SizedBox(height: 32),
+                      _buildExploreSection(context),
+                      const SizedBox(height: 32),
                       _buildProfileCard(member),
                       const SizedBox(height: 24),
                       _buildLandCard(),
@@ -963,54 +971,349 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 32),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildQuickAction(Icons.add_circle, 'Cash In', () {}),
-              _buildQuickAction(Icons.send, 'Send', () {
-                if (_memberData != null) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          SendMoneyScreen(senderData: _memberData!),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServicesGrid(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: GridView.count(
+        crossAxisCount: 4,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 20,
+        crossAxisSpacing: 0,
+        children: [
+          _buildServiceItem(
+            context,
+            Icons.send_rounded,
+            'Send',
+            const Color(0xFF3B82F6), // Blue 500
+            onTap: () {
+              if (_memberData != null) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        SendMoneyScreen(senderData: _memberData!),
+                  ),
+                ).then((success) {
+                  if (success == true) _loadMemberData();
+                });
+              }
+            },
+          ),
+          _buildServiceItem(
+            context,
+            Icons.qr_code_rounded,
+            'QR',
+            const Color(0xFF6366F1), // Indigo 500
+            onTap: () {
+              if (_memberData != null) {
+                showModalBottomSheet(
+                  context: context,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(24),
+                        topRight: Radius.circular(24),
+                      ),
                     ),
-                  ).then((success) {
-                    if (success == true) {
-                      _loadMemberData(); // Refresh balance
-                    }
-                  });
-                }
-              }),
-              _buildQuickAction(Icons.receipt_long, 'Pay Bills', () {}),
-              _buildQuickAction(Icons.monetization_on, 'Loan', () {}),
-            ],
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 24),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[300],
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        Text(
+                          'QR Services',
+                          style: GoogleFonts.inter(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        ListTile(
+                          leading: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(
+                                0xFF6366F1,
+                              ).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.qr_code_rounded,
+                              color: Color(0xFF6366F1),
+                            ),
+                          ),
+                          title: Text(
+                            'My QR Code',
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Show your QR for verification',
+                            style: GoogleFonts.inter(fontSize: 12),
+                          ),
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    QRCodeScreen(memberData: _memberData!),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        ListTile(
+                          leading: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(
+                                0xFF10B981,
+                              ).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.qr_code_scanner_rounded,
+                              color: Color(0xFF10B981),
+                            ),
+                          ),
+                          title: Text(
+                            'Scan QR',
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Scan barcodes or other members',
+                            style: GoogleFonts.inter(fontSize: 12),
+                          ),
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const QRScannerScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+          _buildServiceItem(
+            context,
+            Icons.account_balance_rounded,
+            'Transfer',
+            const Color(0xFFF59E0B), // Amber 500
+          ),
+          _buildServiceItem(
+            context,
+            Icons.receipt_long_rounded,
+            'Bills',
+            const Color(0xFFEF4444), // Red 500
+          ),
+          _buildServiceItem(
+            context,
+            Icons.bar_chart_rounded,
+            'Reports',
+            const Color(0xFF8B5CF6), // Violet 500
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ReportsDashboardScreen(),
+                ),
+              );
+            },
+          ),
+          _buildServiceItem(
+            context,
+            Icons.badge_rounded,
+            'IDs',
+            const Color(0xFF6366F1), // Indigo 500
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const IDStationScreen()),
+              );
+            },
+          ),
+          _buildServiceItem(
+            context,
+            Icons.qr_code_scanner_rounded,
+            'Scan Pay',
+            const Color(0xFF06B6D4), // Cyan 500
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const QRScannerScreen()),
+              );
+            },
+          ),
+          _buildServiceItem(
+            context,
+            Icons.agriculture_rounded,
+            'Farm Mgmt',
+            const Color(0xFF15803D), // Green 700
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const FarmManagementScreen()),
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _buildQuickAction(IconData icon, String label, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
+  Widget _buildServiceItem(
+    BuildContext context,
+    IconData icon,
+    String label,
+    Color color, {
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap ?? () {},
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 50,
-            height: 50,
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
             ),
-            child: Icon(icon, color: Colors.white),
+            child: Icon(icon, color: color, size: 28),
           ),
           const SizedBox(height: 8),
           Text(
             label,
-            style: GoogleFonts.inter(color: Colors.white70, fontSize: 12),
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF1E293B),
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExploreSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Explore the App',
+                style: GoogleFonts.inter(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              TextButton(
+                onPressed: () {},
+                child: Row(
+                  children: [
+                    Text(
+                      'View All',
+                      style: GoogleFonts.inter(
+                        color: const Color(0xFF3B82F6),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, size: 20),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 100,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _buildExploreItem(Icons.security, 'Insurance', Colors.blue),
+              _buildExploreItem(Icons.card_giftcard, 'Rewards', Colors.orange),
+              _buildExploreItem(Icons.restaurant, 'Food Hub', Colors.red),
+              _buildExploreItem(Icons.flight, 'Travel', Colors.indigo),
+              _buildExploreItem(Icons.eco, 'GForest', Colors.green),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExploreItem(IconData icon, String label, Color color) {
+    return Container(
+      width: 80,
+      margin: const EdgeInsets.only(right: 16),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: const Color(0xFF64748B),
+            ),
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

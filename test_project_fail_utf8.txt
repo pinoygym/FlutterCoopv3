@@ -1,0 +1,16 @@
+﻿00:00 +0: loading D:/GitHub/FlutterCoopv3/test/unit/repositories/project_repository_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: ProjectRepository getProjects fetches from API
+00:00 +0 -1: ProjectRepository getProjects fetches from API [E]
+  Invalid argument(s): `thenReturn` should not be used to return a Future. Instead, use `thenAnswer((_) => future)`.
+  package:mocktail/src/mocktail.dart 231:7                   When.thenReturn
+  test\unit\repositories\project_repository_test.dart 26:40  main.<fn>
+  
+00:00 +0 -1: ProjectRepository createProject calls insert
+00:00 +0 -2: ProjectRepository createProject calls insert [E]
+  Bad state: Cannot call `when` within a stub response
+  package:mocktail/src/mocktail.dart 206:5                  when
+  test\unit\repositories\project_repository_test.dart 26:5  main.<fn>
+  
+00:00 +0 -2: (tearDownAll)
+00:00 +0 -2: Some tests failed.

@@ -63,7 +63,7 @@ void main() {
       expect(result, equals(mockLoans));
     });
 
-    test('createLoan calls insert', skip: true, () async {
+    test('createLoan calls insert', () async {
       final newLoan = {'amount': 1000.0, 'member_id': 1};
 
       when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {

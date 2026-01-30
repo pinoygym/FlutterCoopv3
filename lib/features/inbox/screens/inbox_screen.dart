@@ -21,8 +21,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  List<Message> _messages = [];
-  List<AppNotification> _notifications = [];
+  final List<Message> _messages = [];
+  final List<AppNotification> _notifications = [];
   bool _isLoadingMessages = false;
   bool _isLoadingNotifications = false;
 
