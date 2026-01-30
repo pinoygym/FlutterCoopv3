@@ -8,42 +8,62 @@ void main() {
   late MockSupabaseClient mockClient;
   late MockSupabaseQueryBuilder mockQueryBuilder;
   late MockPostgrestFilterBuilder<List<Map<String, dynamic>>> mockFilterBuilder;
-  late MockPostgrestTransformBuilderMap mockTransformBuilderMap;
 
   setUp(() {
     mockClient = MockSupabaseClient();
     mockQueryBuilder = MockSupabaseQueryBuilder();
     mockFilterBuilder = MockPostgrestFilterBuilder();
-    mockTransformBuilderMap = MockPostgrestTransformBuilderMap();
 
     repository = ConfigRepository(client: mockClient);
 
-    // Default mock behavior
-    when(() => mockClient.from(any())).thenReturn(mockQueryBuilder);
-    when(() => mockQueryBuilder.select(any())).thenReturn(mockFilterBuilder);
+    // Use thenAnswer for ALL builder methods to bypass mocktail's Future detection.
+    when(() => mockClient.from(any())).thenAnswer((_) => mockQueryBuilder);
+    when(
+      () => mockQueryBuilder.select(any()),
+    ).thenAnswer((_) => mockFilterBuilder);
     when(
       () => mockFilterBuilder.eq(any(), any()),
-    ).thenReturn(mockFilterBuilder);
+    ).thenAnswer((_) => mockFilterBuilder);
+
+    registerFallbackValue(Uri.parse('http://localhost'));
   });
 
   group('ConfigRepository', () {
     test('getConfig calls correct query', () async {
-      // Arrange
-      // maybeSingle return a Builder, not Future
+      final mockTransform = MockPostgrestTransformBuilderMapNullable();
       when(
         () => mockFilterBuilder.maybeSingle(),
-      ).thenReturn(mockTransformBuilderMap);
-      when(() => mockTransformBuilderMap.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0];
-        return callback({'value': '1.0.0'});
+      ).thenAnswer((_) => mockTransform);
+
+      // PostgrestTransformBuilder.then() expects a Future.
+      when(() => mockTransform.then(any())).thenAnswer((invocation) {
+        final callback = invocation.positionalArguments[0] as dynamic;
+        final result = callback({'value': '1.0.0'});
+        // IMPORTANT: The return value of maybeSingle().then(...) MUST BE A FUTURE.
+        return result is Future ? result : Future.value(result);
       });
 
-      // Act
       final result = await repository.getConfig('min_version');
 
-      // Assert
       expect(result, '1.0.0');
       verify(() => mockClient.from('app_config')).called(1);
+    });
+
+    test('getConfig returns null when key not found', () async {
+      final mockTransform = MockPostgrestTransformBuilderMapNullable();
+      when(
+        () => mockFilterBuilder.maybeSingle(),
+      ).thenAnswer((_) => mockTransform);
+
+      when(() => mockTransform.then(any())).thenAnswer((invocation) {
+        final callback = invocation.positionalArguments[0] as dynamic;
+        final result = callback(null);
+        return result is Future ? result : Future.value(result);
+      });
+
+      final result = await repository.getConfig('non_existent');
+
+      expect(result, isNull);
     });
   });
 }

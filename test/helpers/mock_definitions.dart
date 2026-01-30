@@ -25,6 +25,9 @@ class MockPostgrestFilterBuilderMap extends Mock
 class MockPostgrestTransformBuilderMap extends Mock
     implements PostgrestTransformBuilder<Map<String, dynamic>> {}
 
+class MockPostgrestTransformBuilderMapNullable extends Mock
+    implements PostgrestTransformBuilder<Map<String, dynamic>?> {}
+
 class MockPostgrestTransformBuilderDynamic extends Mock
     implements PostgrestTransformBuilder<dynamic> {}
 

@@ -12,10 +12,10 @@ class InboxRepository extends BaseRepository {
 
   /// Get messages for current user
   Future<List<Map<String, dynamic>>> getMessages({
-    int limit = 50,
-    int offset = 0,
+    int page = 0,
+    int limit = 20,
   }) async {
-    final cacheKey = '${_messagesCacheKey}offset_${offset}_limit_$limit';
+    final cacheKey = '${_messagesCacheKey}page_${page}_limit_$limit';
     try {
       final currentUser = client.auth.currentUser;
       if (currentUser == null) throw Exception('User not authenticated');
@@ -34,7 +34,7 @@ class InboxRepository extends BaseRepository {
           .select('*, sender:sender_id(name), recipient:recipient_id(name)')
           .or('sender_id.eq.$memberId,recipient_id.eq.$memberId')
           .order('created_at', ascending: false)
-          .range(offset, offset + limit - 1);
+          .range(page * limit, (page + 1) * limit - 1);
 
       final data = List<Map<String, dynamic>>.from(response);
       await _cache.save(cacheKey, data);
@@ -80,7 +80,11 @@ class InboxRepository extends BaseRepository {
   }
 
   /// Get unread notifications
-  Future<List<Map<String, dynamic>>> getNotifications() async {
+  Future<List<Map<String, dynamic>>> getNotifications({
+    int page = 0,
+    int limit = 20,
+  }) async {
+    final cacheKey = '${_notificationsCacheKey}_page_${page}_limit_$limit';
     try {
       final currentUser = client.auth.currentUser;
       if (currentUser == null) return [];
@@ -89,13 +93,14 @@ class InboxRepository extends BaseRepository {
           .from('notifications')
           .select()
           .eq('user_id', currentUser.id)
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .range(page * limit, (page + 1) * limit - 1);
 
       final data = List<Map<String, dynamic>>.from(response);
-      await _cache.save(_notificationsCacheKey, data);
+      await _cache.save(cacheKey, data);
       return data;
     } catch (e) {
-      final cached = await _cache.get(_notificationsCacheKey);
+      final cached = await _cache.get(cacheKey);
       if (cached != null) return List<Map<String, dynamic>>.from(cached);
       return [];
     }

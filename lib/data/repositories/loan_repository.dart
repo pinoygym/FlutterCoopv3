@@ -78,19 +78,24 @@ class LoanRepository extends BaseRepository {
     });
   }
 
-  /// Get all loan products
-  Future<List<Map<String, dynamic>>> getLoanProducts() async {
+  /// Get loan products with pagination
+  Future<List<Map<String, dynamic>>> getLoanProducts({
+    int page = 0,
+    int limit = 20,
+  }) async {
+    final cacheKey = '${_loanProductsCacheKey}_page_${page}_limit_$limit';
     try {
       final response = await client
           .from('loan_products')
           .select()
-          .order('name');
+          .order('name')
+          .range(page * limit, (page + 1) * limit - 1);
 
       final data = List<Map<String, dynamic>>.from(response);
-      await _cache.save(_loanProductsCacheKey, data);
+      await _cache.save(cacheKey, data);
       return data;
     } catch (e) {
-      final cached = await _cache.get(_loanProductsCacheKey);
+      final cached = await _cache.get(cacheKey);
       if (cached != null) return List<Map<String, dynamic>>.from(cached);
       rethrow;
     }

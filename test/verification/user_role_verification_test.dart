@@ -10,6 +10,12 @@ import 'package:loan_management_system/features/dashboard/dashboard_screen.dart'
 import 'package:loan_management_system/features/member_dashboard/screens/member_dashboard_screen.dart';
 import 'package:loan_management_system/features/auth/presentation/screens/pending_verification_screen.dart';
 import 'package:loan_management_system/providers/data_providers.dart';
+import 'package:loan_management_system/data/repositories/auth_repository.dart';
+import 'package:loan_management_system/data/repositories/dashboard_repository.dart';
+import 'package:loan_management_system/data/repositories/member_dashboard_repository.dart';
+import 'package:loan_management_system/data/repositories/inbox_repository.dart';
+import 'package:loan_management_system/data/repositories/qr_scanner_repository.dart';
+import 'package:loan_management_system/logic/version_check_service.dart';
 import '../helpers/mock_definitions.dart';
 
 // Create a concrete implementation of AuthRepository for testing
@@ -23,18 +29,42 @@ class MockAuthRepository extends Mock implements AuthRepository {
 }
 
 class MockAuthState extends AuthState {
-  final Session? _session;
-  final bool _isLoading;
-
-  MockAuthState({Session? session, bool isLoading = false})
-    : _session = session,
-      _isLoading = isLoading,
-      super(
-        session: session,
-        event: AuthChangeEvent.initialSession,
-        isLoading: isLoading,
-      );
+  MockAuthState({Session? session})
+    : super(AuthChangeEvent.initialSession, session);
 }
+
+class MockDashboardRepository extends Mock implements DashboardRepository {
+  @override
+  Future<Map<String, dynamic>> getDashboardStats() async => {};
+}
+
+class MockVersionCheckService extends Mock implements VersionCheckService {
+  @override
+  Future<VersionStatus> checkVersion() async => VersionStatus.upToDate;
+}
+
+class MockMemberDashboardRepository extends Mock
+    implements MemberDashboardRepository {
+  @override
+  Future<List<Map<String, dynamic>>> getMemberLands() async => [];
+  @override
+  Future<List<Map<String, dynamic>>> getMemberTransactions({
+    int limit = 20,
+  }) async => [];
+  @override
+  Future<List<Map<String, dynamic>>> getMemberProjects() async => [];
+  @override
+  Future<List<Map<String, dynamic>>> getMemberLoans() async => [];
+  @override
+  Future<Map<String, dynamic>?> getCurrentMemberProfile() async => null;
+}
+
+class MockInboxRepository extends Mock implements InboxRepository {
+  @override
+  Stream<int> getUnreadCountStream() => Stream.value(0);
+}
+
+class MockQRScannerRepository extends Mock implements QRScannerRepository {}
 
 void main() {
   late MockSupabaseClient mockClient;
@@ -57,6 +87,20 @@ void main() {
         authRepositoryProvider.overrideWithValue(MockAuthRepository(authState)),
         userRoleProvider.overrideWith(
           (ref, userId) => Future.value(userProfile),
+        ),
+        // Mock repositories and services used by screens
+        dashboardRepositoryProvider.overrideWithValue(
+          MockDashboardRepository(),
+        ),
+        versionCheckServiceProvider.overrideWithValue(
+          MockVersionCheckService(),
+        ),
+        memberDashboardRepositoryProvider.overrideWithValue(
+          MockMemberDashboardRepository(),
+        ),
+        inboxRepositoryProvider.overrideWithValue(MockInboxRepository()),
+        qrScannerRepositoryProvider.overrideWithValue(
+          MockQRScannerRepository(),
         ),
       ],
       child: const MaterialApp(home: AuthGate()),
@@ -145,7 +189,11 @@ void main() {
     final profile = {'role': 'MEMBER', 'status': 'ACTIVE'};
 
     await tester.pumpWidget(createSubject(state, profile));
-    await tester.pumpAndSettle();
+    await tester.pump(); // Build AuthGate
+    await tester.pump(); // Build transition/loading
+    await tester.pump(
+      const Duration(milliseconds: 100),
+    ); // Build MemberDashboardScreen
 
     expect(find.byType(MemberDashboardScreen), findsOneWidget);
   });
