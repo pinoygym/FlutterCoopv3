@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import '../../database/supabase_service.dart';
 import 'add_proposal_screen.dart';
 
-class ProposalListScreen extends StatelessWidget {
+class ProposalListScreen extends StatefulWidget {
   const ProposalListScreen({super.key});
 
+  @override
+  State<ProposalListScreen> createState() => _ProposalListScreenState();
+}
+
+class _ProposalListScreenState extends State<ProposalListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -66,7 +71,18 @@ class ProposalListScreen extends StatelessWidget {
                       ),
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) async {
-                          if (value == 'delete') {
+                          if (value == 'edit') {
+                            final result = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    AddProposalScreen(proposal: proposal),
+                              ),
+                            );
+                            if (result == true && mounted) {
+                              setState(() {});
+                            }
+                          } else if (value == 'delete') {
                             final confirm = await showDialog<bool>(
                               context: context,
                               builder: (context) => AlertDialog(
@@ -92,21 +108,28 @@ class ProposalListScreen extends StatelessWidget {
                               ),
                             );
 
+                            if (!mounted) return;
+
                             if (confirm == true) {
+                              // ignore: use_build_context_synchronously
+                              final scaffoldMessenger = ScaffoldMessenger.of(
+                                context,
+                              );
                               try {
                                 await SupabaseService.deleteProposal(
                                   proposal['id'],
                                 );
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                if (mounted) {
+                                  setState(() {});
+                                  scaffoldMessenger.showSnackBar(
                                     const SnackBar(
                                       content: Text('Proposal deleted'),
                                     ),
                                   );
                                 }
                               } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                if (mounted) {
+                                  scaffoldMessenger.showSnackBar(
                                     SnackBar(content: Text('Error: $e')),
                                   );
                                 }
@@ -115,6 +138,16 @@ class ProposalListScreen extends StatelessWidget {
                           }
                         },
                         itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(Icons.edit, color: Colors.blue),
+                                SizedBox(width: 8),
+                                Text('Edit'),
+                              ],
+                            ),
+                          ),
                           const PopupMenuItem(
                             value: 'delete',
                             child: Row(
@@ -162,11 +195,14 @@ class ProposalListScreen extends StatelessWidget {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
+        onPressed: () async {
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const AddProposalScreen()),
           );
+          if (result == true && mounted) {
+            setState(() {});
+          }
         },
         label: const Text('New Proposal'),
         icon: const Icon(Icons.add),

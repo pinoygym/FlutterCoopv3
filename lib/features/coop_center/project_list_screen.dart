@@ -3,9 +3,14 @@ import '../../database/supabase_service.dart';
 import 'add_project_screen.dart';
 import 'project_detail_screen.dart';
 
-class ProjectListScreen extends StatelessWidget {
+class ProjectListScreen extends StatefulWidget {
   const ProjectListScreen({super.key});
 
+  @override
+  State<ProjectListScreen> createState() => _ProjectListScreenState();
+}
+
+class _ProjectListScreenState extends State<ProjectListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -41,7 +46,7 @@ class ProjectListScreen extends StatelessWidget {
           return ListView.builder(
             padding: const EdgeInsets.all(8),
             itemCount: projects.length,
-            itemBuilder: (context, index) {
+            itemBuilder: (itemContext, index) {
               final project = projects[index];
               return Card(
                 elevation: 2,
@@ -91,7 +96,19 @@ class ProjectListScreen extends StatelessWidget {
                   ),
                   trailing: PopupMenuButton<String>(
                     onSelected: (value) async {
-                      if (value == 'delete') {
+                      if (value == 'edit') {
+                        final result = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                AddProjectScreen(project: project),
+                          ),
+                        );
+                        if (result == true && mounted) {
+                          setState(() {});
+                        }
+                      } else if (value == 'delete') {
+                        final scaffoldMessenger = ScaffoldMessenger.of(context);
                         final confirm = await showDialog<bool>(
                           context: context,
                           builder: (context) => AlertDialog(
@@ -118,16 +135,17 @@ class ProjectListScreen extends StatelessWidget {
                         if (confirm == true) {
                           try {
                             await SupabaseService.deleteProject(project['id']);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                            if (mounted) {
+                              setState(() {});
+                              scaffoldMessenger.showSnackBar(
                                 const SnackBar(
                                   content: Text('Project deleted'),
                                 ),
                               );
                             }
                           } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                            if (mounted) {
+                              scaffoldMessenger.showSnackBar(
                                 SnackBar(content: Text('Error: $e')),
                               );
                             }
@@ -136,6 +154,16 @@ class ProjectListScreen extends StatelessWidget {
                       }
                     },
                     itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit, color: Colors.blue),
+                            SizedBox(width: 8),
+                            Text('Edit'),
+                          ],
+                        ),
+                      ),
                       const PopupMenuItem(
                         value: 'delete',
                         child: Row(
@@ -148,14 +176,17 @@ class ProjectListScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  onTap: () {
-                    Navigator.push(
+                  onTap: () async {
+                    final result = await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) =>
                             ProjectDetailScreen(project: project),
                       ),
                     );
+                    if (result == true && mounted) {
+                      setState(() {});
+                    }
                   },
                 ),
               );
@@ -164,11 +195,14 @@ class ProjectListScreen extends StatelessWidget {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
+        onPressed: () async {
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const AddProjectScreen()),
           );
+          if (result == true && mounted) {
+            setState(() {});
+          }
         },
         label: const Text('New Project'),
         icon: const Icon(Icons.add),
