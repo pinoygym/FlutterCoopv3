@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import '../../database/supabase_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/data_providers.dart';
 
-class AddTaskScreen extends StatefulWidget {
+class AddTaskScreen extends ConsumerStatefulWidget {
   final int projectId;
   const AddTaskScreen({super.key, required this.projectId});
 
   @override
-  State<AddTaskScreen> createState() => _AddTaskScreenState();
+  ConsumerState<AddTaskScreen> createState() => _AddTaskScreenState();
 }
 
-class _AddTaskScreenState extends State<AddTaskScreen> {
+class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   Map<String, dynamic>? _assignee;
@@ -17,7 +18,8 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   Future<void> _saveTask() async {
     if (_formKey.currentState!.validate()) {
       try {
-        await SupabaseService.createTask({
+        final repository = ref.read(projectRepositoryProvider);
+        await repository.createTask({
           'project_id': widget.projectId,
           'title': _titleController.text,
           'assignee_id': _assignee?['id'],
@@ -60,22 +62,31 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                 validator: (v) => v!.isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-              StreamBuilder<List<Map<String, dynamic>>>(
-                stream: SupabaseService.getMembersStream(),
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: ref
+                    .read(memberRepositoryProvider)
+                    .getMembers(limit: 100),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
                     return const CircularProgressIndicator();
                   }
+
+                  if (snapshot.hasError) {
+                    return Text('Error loading members: ${snapshot.error}');
+                  }
+
+                  final members = snapshot.data ?? [];
+
                   return DropdownButtonFormField<int>(
                     key: ValueKey(
-                      'assignee_${snapshot.data!.length}_${_assignee?['id']}',
+                      'assignee_${members.length}_${_assignee?['id']}',
                     ),
                     decoration: const InputDecoration(
                       labelText: 'Assignee (Optional)',
                       border: OutlineInputBorder(),
                     ),
                     initialValue: _assignee?['id'],
-                    items: snapshot.data!
+                    items: members
                         .map(
                           (m) => DropdownMenuItem<int>(
                             value: m['id'] as int,
@@ -85,9 +96,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                         .toList(),
                     onChanged: (v) {
                       setState(() {
-                        _assignee = snapshot.data!.firstWhere(
-                          (m) => m['id'] == v,
-                        );
+                        _assignee = members.firstWhere((m) => m['id'] == v);
                       });
                     },
                   );

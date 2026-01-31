@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'project_list_screen.dart';
 import 'proposal_list_screen.dart';
 import 'project_detail_screen.dart';
-import '../../database/supabase_service.dart';
+import '../../providers/data_providers.dart';
 
-class CoopCenterScreen extends StatefulWidget {
+class CoopCenterScreen extends ConsumerStatefulWidget {
   const CoopCenterScreen({super.key});
 
   @override
-  State<CoopCenterScreen> createState() => _CoopCenterScreenState();
+  ConsumerState<CoopCenterScreen> createState() => _CoopCenterScreenState();
 }
 
-class _CoopCenterScreenState extends State<CoopCenterScreen>
+class _CoopCenterScreenState extends ConsumerState<CoopCenterScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
@@ -40,7 +40,7 @@ class _CoopCenterScreenState extends State<CoopCenterScreen>
         controller: _tabController,
         children: [
           const ProjectListScreen(),
-          _GlobalTaskList(),
+          const _GlobalTaskList(),
           const ProposalListScreen(),
         ],
       ),
@@ -48,47 +48,114 @@ class _CoopCenterScreenState extends State<CoopCenterScreen>
   }
 }
 
-class _GlobalTaskList extends StatelessWidget {
+class _GlobalTaskList extends ConsumerStatefulWidget {
+  const _GlobalTaskList();
+
+  @override
+  ConsumerState<_GlobalTaskList> createState() => _GlobalTaskListState();
+}
+
+class _GlobalTaskListState extends ConsumerState<_GlobalTaskList> {
+  final List<Map<String, dynamic>> _tasks = [];
+  final ScrollController _scrollController = ScrollController();
+
+  int _page = 0;
+  final int _limit = 20;
+  bool _isLoading = false;
+  bool _hasMore = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchTasks();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isLoading &&
+        _hasMore) {
+      _fetchTasks();
+    }
+  }
+
+  Future<void> _fetchTasks({bool refresh = false}) async {
+    if (_isLoading) return;
+
+    if (refresh) {
+      setState(() {
+        _page = 0;
+        _tasks.clear();
+        _hasMore = true;
+      });
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final repository = ref.read(projectRepositoryProvider);
+      final newTasks = await repository.getTasksWithDetails(
+        page: _page,
+        limit: _limit,
+      );
+
+      if (mounted) {
+        setState(() {
+          _tasks.addAll(newTasks);
+          _isLoading = false;
+          _hasMore = newTasks.length == _limit;
+          _page++;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: Supabase.instance.client
-          .from('tasks')
-          .stream(primaryKey: ['id'])
-          .order('created_at', ascending: false),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
-        }
-
-        final tasks = snapshot.data ?? [];
-
-        if (tasks.isEmpty) {
-          return const Center(child: Text('No tasks found'));
-        }
-
-        return FutureBuilder<List<Map<String, dynamic>>>(
-          future: _enrichTasksWithRelations(tasks),
-          builder: (context, enrichedSnapshot) {
-            if (!enrichedSnapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            final enrichedTasks = enrichedSnapshot.data!;
-
-            return ListView.builder(
+    return RefreshIndicator(
+      onRefresh: () => _fetchTasks(refresh: true),
+      child: _tasks.isEmpty && _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _tasks.isEmpty
+          ? const Center(child: Text('No tasks found'))
+          : ListView.builder(
+              controller: _scrollController,
               padding: const EdgeInsets.all(8),
-              itemCount: enrichedTasks.length,
+              itemCount: _tasks.length + (_hasMore ? 1 : 0),
               itemBuilder: (context, index) {
-                final task = enrichedTasks[index];
-                final assigneeName =
-                    task['assignee_name'] as String? ?? 'Unassigned';
-                final projectTitle =
-                    task['project_title'] as String? ?? 'Unknown Project';
+                if (index == _tasks.length) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16.0),
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+
+                final task = _tasks[index];
+                final member = task['members'];
+                final project = task['projects'];
+
+                final assigneeName = member != null
+                    ? member['name']
+                    : 'Unassigned';
+                final projectTitle = project != null
+                    ? project['title']
+                    : 'Unknown Project';
                 final status = task['status'] as String? ?? 'TODO';
 
                 return Card(
@@ -123,20 +190,20 @@ class _GlobalTaskList extends StatelessWidget {
                           value: status == 'DONE',
                           onChanged: (value) async {
                             try {
-                              await Supabase.instance.client
-                                  .from('tasks')
-                                  .update({
-                                    'status': value == true ? 'DONE' : 'TODO',
-                                  })
-                                  .eq('id', task['id']);
+                              final repository = ref.read(
+                                projectRepositoryProvider,
+                              );
+                              await repository.updateTask(task['id'], {
+                                'status': value == true ? 'DONE' : 'TODO',
+                              });
+                              _fetchTasks(refresh: true);
                             } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Error updating task: $e'),
-                                  ),
-                                );
-                              }
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Error updating task: $e'),
+                                ),
+                              );
                             }
                           },
                         ),
@@ -173,16 +240,17 @@ class _GlobalTaskList extends StatelessWidget {
 
                             if (confirm == true) {
                               try {
-                                await Supabase.instance.client
-                                    .from('tasks')
-                                    .delete()
-                                    .eq('id', task['id']);
+                                final repository = ref.read(
+                                  projectRepositoryProvider,
+                                );
+                                await repository.deleteTask(task['id']);
+                                _fetchTasks(refresh: true);
                               } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Error: $e')),
-                                  );
-                                }
+                                if (!mounted) return;
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Error: $e')),
+                                );
                               }
                             }
                           },
@@ -190,86 +258,39 @@ class _GlobalTaskList extends StatelessWidget {
                       ],
                     ),
                     onTap: () async {
-                      // Navigate to project detail
                       if (task['project_id'] != null) {
                         try {
-                          final project = await SupabaseService.client
-                              .from('projects')
-                              .select()
-                              .eq('id', task['project_id'])
-                              .single();
+                          final repository = ref.read(
+                            projectRepositoryProvider,
+                          );
+                          final projectData = await repository.getProjectById(
+                            task['project_id'],
+                          );
 
-                          if (context.mounted) {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    ProjectDetailScreen(project: project),
-                              ),
-                            );
-                          }
+                          if (!mounted) return;
+                          if (!context.mounted) return;
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ProjectDetailScreen(project: projectData),
+                            ),
+                          );
                         } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Could not load project: $e'),
-                              ),
-                            );
-                          }
+                          if (!mounted) return;
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Could not load project: $e'),
+                            ),
+                          );
                         }
                       }
                     },
                   ),
                 );
               },
-            );
-          },
-        );
-      },
+            ),
     );
-  }
-
-  Future<List<Map<String, dynamic>>> _enrichTasksWithRelations(
-    List<Map<String, dynamic>> tasks,
-  ) async {
-    final enrichedTasks = <Map<String, dynamic>>[];
-
-    for (final task in tasks) {
-      final enrichedTask = Map<String, dynamic>.from(task);
-
-      // Fetch assignee if exists
-      if (task['assignee_id'] != null) {
-        try {
-          final assignee = await Supabase.instance.client
-              .from('members')
-              .select('name')
-              .eq('id', task['assignee_id'])
-              .maybeSingle();
-
-          enrichedTask['assignee_name'] = assignee?['name'];
-        } catch (e) {
-          enrichedTask['assignee_name'] = 'Unknown';
-        }
-      }
-
-      // Fetch project
-      if (task['project_id'] != null) {
-        try {
-          final project = await Supabase.instance.client
-              .from('projects')
-              .select('title')
-              .eq('id', task['project_id'])
-              .maybeSingle();
-
-          enrichedTask['project_title'] = project?['title'];
-        } catch (e) {
-          enrichedTask['project_title'] = 'Unknown Project';
-        }
-      }
-
-      enrichedTasks.add(enrichedTask);
-    }
-
-    return enrichedTasks;
   }
 }

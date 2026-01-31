@@ -1,35 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:loan_management_system/features/auth/presentation/screens/login_screen.dart';
-import 'package:loan_management_system/features/auth/services/auth_service.dart';
+import 'package:loan_management_system/data/repositories/auth_repository.dart';
+import 'package:loan_management_system/providers/data_providers.dart';
 import 'package:loan_management_system/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:loan_management_system/features/auth/presentation/widgets/auth_button.dart';
+import 'package:mocktail/mocktail.dart';
 
-// Mock AuthService
-class MockAuthService extends AuthService {
-  @override
-  Future<void> signIn({required String email, required String password}) async {
-    // Mock success
-    return;
-  }
-}
+// Mock AuthRepository
+class MockAuthRepository extends Mock implements AuthRepository {}
 
 void main() {
+  late MockAuthRepository mockAuthRepository;
+
+  setUp(() {
+    mockAuthRepository = MockAuthRepository();
+  });
+
+  Future<void> setLargeScreen(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
   testWidgets('LoginScreen renders correctly', (WidgetTester tester) async {
+    await setLargeScreen(tester);
     await tester.pumpWidget(
-      const MaterialApp(
-        home: LoginScreen(
-          authService: null,
-        ), // Will use default AuthService, but we are just rendering
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(mockAuthRepository),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
       ),
-    );
-
-    // We expect it NOT to crash because we refactored AuthService to lazy load Supabase client
-    // But LoginScreen creates AuthService() in initState.
-
-    // Let's pass a MockAuthService just to be safe and clean
-    await tester.pumpWidget(
-      MaterialApp(home: LoginScreen(authService: MockAuthService())),
     );
 
     // Verify Title
@@ -47,13 +51,19 @@ void main() {
   });
 
   testWidgets('LoginScreen validation works', (WidgetTester tester) async {
+    await setLargeScreen(tester);
     await tester.pumpWidget(
-      MaterialApp(home: LoginScreen(authService: MockAuthService())),
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(mockAuthRepository),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
     );
 
     // Tap Sign In without entering data
     await tester.tap(find.text('Sign In'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     // Verify error messages
     expect(find.text('Please enter your email'), findsOneWidget);

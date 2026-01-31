@@ -5,11 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 class MemberBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final int unreadCount;
 
   const MemberBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.unreadCount = 0,
   });
 
   @override
@@ -42,6 +44,7 @@ class MemberBottomNavBar extends StatelessWidget {
                 icon: Icons.inbox_rounded,
                 label: 'Inbox',
                 index: 1,
+                badgeCount: unreadCount,
               ),
               _buildNavItem(
                 context,
@@ -73,6 +76,7 @@ class MemberBottomNavBar extends StatelessWidget {
     required IconData icon,
     required String label,
     required int index,
+    int badgeCount = 0,
   }) {
     final isActive = currentIndex == index;
     final activeColor = const Color(0xFF10B981); // Emerald 500
@@ -96,10 +100,40 @@ class MemberBottomNavBar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       )
                     : null,
-                child: Icon(
-                  icon,
-                  color: isActive ? activeColor : inactiveColor,
-                  size: 26,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      icon,
+                      color: isActive ? activeColor : inactiveColor,
+                      size: 26,
+                    ),
+                    if (badgeCount > 0)
+                      Positioned(
+                        right: -4,
+                        top: -4,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFEF4444), // Red 500
+                            shape: BoxShape.circle,
+                          ),
+                          constraints: const BoxConstraints(
+                            minWidth: 16,
+                            minHeight: 16,
+                          ),
+                          child: Text(
+                            badgeCount > 99 ? '99+' : badgeCount.toString(),
+                            style: GoogleFonts.inter(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: 4),

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import '../../database/supabase_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/data_providers.dart';
 
-class AddProposalScreen extends StatefulWidget {
+class AddProposalScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic>? proposal;
   const AddProposalScreen({super.key, this.proposal});
 
   @override
-  State<AddProposalScreen> createState() => _AddProposalScreenState();
+  ConsumerState<AddProposalScreen> createState() => _AddProposalScreenState();
 }
 
-class _AddProposalScreenState extends State<AddProposalScreen> {
+class _AddProposalScreenState extends ConsumerState<AddProposalScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
@@ -33,10 +34,11 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
           'author_id': _author!['id'],
         };
 
+        final repository = ref.read(projectRepositoryProvider);
         if (widget.proposal != null) {
-          await SupabaseService.updateProposal(widget.proposal!['id'], data);
+          await repository.updateProposal(widget.proposal!['id'], data);
         } else {
-          await SupabaseService.createProposal(data);
+          await repository.createProposal(data);
         }
 
         if (mounted) {
@@ -83,14 +85,20 @@ class _AddProposalScreenState extends State<AddProposalScreen> {
                 validator: (v) => v!.isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 16),
-              StreamBuilder<List<Map<String, dynamic>>>(
-                stream: SupabaseService.getMembersStream(),
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: ref
+                    .read(memberRepositoryProvider)
+                    .getMembers(limit: 100),
                 builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
                     return const CircularProgressIndicator();
                   }
 
-                  final members = snapshot.data!;
+                  if (snapshot.hasError) {
+                    return Text('Error loading members: ${snapshot.error}');
+                  }
+
+                  final members = snapshot.data ?? [];
 
                   if (widget.proposal != null && _author == null) {
                     final authorId = widget.proposal!['author_id'];

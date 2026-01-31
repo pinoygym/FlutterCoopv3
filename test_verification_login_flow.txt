@@ -1,0 +1,3 @@
+﻿00:00 +0: loading D:/GitHub/FlutterCoopv3/test/integration/login_flow_test.dart
+00:00 +0: LoginScreen shows error on invalid credentials
+00:01 +1: All tests passed!

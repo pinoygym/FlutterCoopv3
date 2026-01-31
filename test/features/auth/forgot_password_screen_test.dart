@@ -3,8 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loan_management_system/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:loan_management_system/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:loan_management_system/features/auth/presentation/widgets/auth_button.dart';
+import '../../helpers/test_fixtures.dart';
 
 void main() {
+  setUpAll(() async {
+    await initSupabase();
+  });
   testWidgets('ForgotPasswordScreen renders correctly', (
     WidgetTester tester,
   ) async {

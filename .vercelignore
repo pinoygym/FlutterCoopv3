@@ -1,0 +1,39 @@
+# Flutter
+.dart_tool/
+.packages
+.pub/
+build/
+!build/web/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Environment
+.env
+.env.local
+
+# Tests
+test/
+integration_test/
+coverage/
+
+# Android/iOS/Desktop
+android/
+ios/
+linux/
+macos/
+windows/
+
+# APK files
+*.apk
+
+# Logs
+*.log
+*.txt
+
+# Other
+.git/
+node_modules/
+postgres-data/

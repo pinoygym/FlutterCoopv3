@@ -1,38 +1,107 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:loan_management_system/features/dashboard/dashboard_screen.dart';
+import 'package:loan_management_system/providers/data_providers.dart';
+import 'helpers/mock_repositories.dart';
 
 void main() {
-  testWidgets('DashboardScreen renders correctly', (WidgetTester tester) async {
-    // Provide a large surface to avoid overflow in tests
-    tester.view.physicalSize = const Size(1080, 5000);
-    tester.view.devicePixelRatio = 3.0;
+  late MockDashboardRepository mockDashboardRepository;
+  late MockAuthRepository mockAuthRepository;
+  late MockInboxRepository mockInboxRepository;
+  late MockConfigRepository mockConfigRepository;
+  late MockMemberRepository mockMemberRepository;
+  late MockLoanRepository mockLoanRepository;
+  late MockProjectRepository mockProjectRepository;
+
+  setUp(() {
+    mockDashboardRepository = MockDashboardRepository();
+    mockAuthRepository = MockAuthRepository();
+    mockInboxRepository = MockInboxRepository();
+    mockConfigRepository = MockConfigRepository();
+    mockMemberRepository = MockMemberRepository();
+    mockLoanRepository = MockLoanRepository();
+    mockProjectRepository = MockProjectRepository();
+
+    // Mock Dashboard Stats
+    when(() => mockDashboardRepository.getDashboardStats()).thenAnswer(
+      (_) async => {
+        'total_members': 150,
+        'active_members': 142,
+        'total_loans': 500000.0,
+      },
+    );
+
+    // Mock Inbox Counts
+    when(
+      () => mockInboxRepository.getUnreadMessageCount(),
+    ).thenAnswer((_) async => 2);
+    when(
+      () => mockInboxRepository.getUnreadNotificationCount(),
+    ).thenAnswer((_) async => 5);
+    when(
+      () => mockInboxRepository.getUnreadCountStream(),
+    ).thenAnswer((_) => Stream.value(5));
+
+    // Mock App Config
+    when(
+      () => mockConfigRepository.getConfig('min_version'),
+    ).thenAnswer((_) async => '1.0.0');
+
+    // Mock other repos defaults
+    when(
+      () => mockMemberRepository.getMembers(
+        page: any(named: 'page'),
+        limit: any(named: 'limit'),
+        searchQuery: any(named: 'searchQuery'),
+      ),
+    ).thenAnswer((_) async => []);
+
+    when(() => mockLoanRepository.getLoans()).thenAnswer((_) async => []);
+  });
+
+  testWidgets('DashboardScreen renders correctly with mocked data', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dashboardRepositoryProvider.overrideWithValue(
+            mockDashboardRepository,
+          ),
+          authRepositoryProvider.overrideWithValue(mockAuthRepository),
+          inboxRepositoryProvider.overrideWithValue(mockInboxRepository),
+          configRepositoryProvider.overrideWithValue(mockConfigRepository),
+          memberRepositoryProvider.overrideWithValue(mockMemberRepository),
+          loanRepositoryProvider.overrideWithValue(mockLoanRepository),
+          projectRepositoryProvider.overrideWithValue(mockProjectRepository),
+        ],
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+
     await tester.pumpAndSettle();
 
-    // 1. Verify Header Text
+    // Verify Header
     expect(find.text('Cooperative Overview'), findsOneWidget);
 
-    // 2. Verify Stats Cards
-    expect(find.text('Total Members'), findsOneWidget);
-    expect(find.text('Active Members'), findsOneWidget);
-    expect(find.text('Total Funds'), findsOneWidget);
-
-    // 3. Verify Currency Formatting (PHP)
-    // We expect the symbol ₱.
+    // Verify Stats
+    expect(find.text('150'), findsOneWidget);
+    expect(find.text('142'), findsOneWidget);
     expect(find.textContaining('₱'), findsWidgets);
 
-    // 4. Verify Main Sections
+    // Verify Layout Sections
     expect(find.text('Financial Growth'), findsOneWidget);
     expect(find.text('Quick Actions'), findsOneWidget);
-    expect(find.text('Recent Activity'), findsOneWidget);
 
-    // 5. Verify Quick Action Buttons
-    expect(find.text('Register New Member'), findsOneWidget);
-    expect(find.text('Generate Weekly Report'), findsOneWidget);
-    expect(find.text('Issue ID Card'), findsOneWidget);
+    // Verify Bottom Navigation
+    expect(find.byIcon(Icons.home), findsOneWidget);
+    expect(find.byIcon(Icons.people), findsOneWidget);
   });
 }

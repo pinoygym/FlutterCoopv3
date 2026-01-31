@@ -1,61 +1,60 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/data_providers.dart';
 import '../../dashboard/dashboard_screen.dart';
 import '../../member_dashboard/screens/member_dashboard_screen.dart';
 import 'screens/login_screen.dart';
-import '../services/auth_service.dart';
 
-class AuthGate extends StatelessWidget {
+import 'screens/pending_verification_screen.dart';
+
+class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<AuthState>(
-      stream: AuthService().authStateChanges,
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          final session = snapshot.data!.session;
-          if (session != null) {
-            // User is logged in, now check their role
-            return FutureBuilder<Map<String, dynamic>?>(
-              future: _getUserRole(session.user.id),
-              builder: (context, roleSnapshot) {
-                if (roleSnapshot.connectionState == ConnectionState.waiting) {
-                  return const Scaffold(
-                    body: Center(child: CircularProgressIndicator()),
-                  );
-                }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authStateProvider);
 
-                final member = roleSnapshot.data;
-                final role =
-                    member?['role'] ??
-                    'MEMBER'; // Default to MEMBER if not found
+    return authState.when(
+      data: (state) {
+        final session = state.session;
+        if (session != null) {
+          // User is logged in, now check their role and status
+          final roleAsync = ref.watch(userRoleProvider(session.user.id));
 
-                if (role == 'ADMIN') {
-                  return const DashboardScreen();
-                } else {
-                  return const MemberDashboardScreen();
-                }
-              },
-            );
-          }
+          return roleAsync.when(
+            data: (member) {
+              if (member == null) {
+                return const Scaffold(
+                  body: Center(child: Text('User profile not found')),
+                );
+              }
+
+              final status = member['status'] ?? 'PENDING';
+              if (status == 'PENDING') {
+                return const PendingVerificationScreen();
+              }
+
+              final role = member['role'] ?? 'MEMBER';
+              if (role == 'ADMIN' || role == 'SUPER_ADMIN') {
+                return const DashboardScreen();
+              } else {
+                return const MemberDashboardScreen();
+              }
+            },
+            loading: () => const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
+            error: (err, stack) => Scaffold(
+              body: Center(child: Text('Error loading user role: $err')),
+            ),
+          );
         }
         return const LoginScreen();
       },
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (err, stack) =>
+          Scaffold(body: Center(child: Text('Auth Error: $err'))),
     );
-  }
-
-  Future<Map<String, dynamic>?> _getUserRole(String userId) async {
-    try {
-      final response = await Supabase.instance.client
-          .from('members')
-          .select()
-          .eq('user_id', userId)
-          .maybeSingle();
-      return response;
-    } catch (e) {
-      debugPrint('Error fetching user role: $e');
-      return null;
-    }
   }
 }

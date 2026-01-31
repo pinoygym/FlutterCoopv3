@@ -43,7 +43,11 @@ class QRCodeCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset('assets/logo/coop_logo.png', width: 50, height: 50),
+                Image.asset(
+                  'assets/logo/coop_logo.png',
+                  width: 100,
+                  height: 100,
+                ),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,7 +95,7 @@ class QRCodeCard extends StatelessWidget {
                   ? const AssetImage('assets/logo/coop_logo.png')
                   : null,
               embeddedImageStyle: const QrEmbeddedImageStyle(
-                size: Size(40, 40),
+                size: Size(80, 80),
               ),
             ),
           ),

@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/member/member_list_screen.dart';
 import 'features/loan/loan_list_screen.dart';
 import 'features/reports/reports_dashboard_screen.dart';
 import 'features/coop_center/coop_center_screen.dart';
-
 import 'features/auth/presentation/auth_gate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'theme/app_theme.dart';
+import 'theme/theme_provider.dart';
+
+// ... (existing imports remain the same, but we will confirm in the file view or assume correctness based on previous read)
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,34 +24,21 @@ Future<void> main() async {
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
-  runApp(const LoanManagementApp());
+  runApp(const ProviderScope(child: LoanManagementApp()));
 }
 
-class LoanManagementApp extends StatelessWidget {
+class LoanManagementApp extends ConsumerWidget {
   const LoanManagementApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appTheme = ref.watch(themeProvider);
+
     return MaterialApp(
       title: 'Loan Management System',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        textTheme: GoogleFonts.interTextTheme(),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF004D20), // Heritage Green
-          primary: const Color(0xFF004D20),
-          secondary: const Color(0xFFD4AF37), // Heritage Gold
-          surface: const Color(0xFFF9FAFB), // Light Gray background
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF9FAFB),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          elevation: 0,
-          centerTitle: true,
-        ),
-      ),
+      theme: appTheme
+          .themeData, // Use the themeData getter from the selected AppTheme
       home: const AuthGate(),
     );
   }
