@@ -9,7 +9,7 @@ class MockSupabaseClient extends Mock implements SupabaseClient {}
 
 class MockSupabaseQueryBuilder extends Mock implements SupabaseQueryBuilder {}
 
-class MockPostgrestFilterBuilderList extends Mock
+class FakePostgrestFilterBuilderList extends Mock
     implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {}
 
 class MockCacheService extends Mock implements CacheService {}
@@ -18,13 +18,13 @@ void main() {
   late MemberRepository repository;
   late MockSupabaseClient mockClient;
   late MockSupabaseQueryBuilder mockQueryBuilder;
-  late MockPostgrestFilterBuilderList mockFilterBuilderList;
+  late FakePostgrestFilterBuilderList mockFilterBuilderList;
   late MockCacheService mockCache;
 
   setUp(() {
     mockClient = MockSupabaseClient();
     mockQueryBuilder = MockSupabaseQueryBuilder();
-    mockFilterBuilderList = MockPostgrestFilterBuilderList();
+    mockFilterBuilderList = FakePostgrestFilterBuilderList();
     mockCache = MockCacheService();
 
     // Use dependency injection

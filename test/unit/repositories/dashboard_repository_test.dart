@@ -24,7 +24,7 @@ void main() {
     test('getDashboardStats fetches from RPC and caches data', () async {
       // Arrange
       final mockBuilder =
-          MockPostgrestFilterBuilderList(); // RPC returns FilterBuilder in generic sense or specific?
+          FakePostgrestFilterBuilderList(); // RPC returns FilterBuilder in generic sense or specific?
       // RPC actually returns PostgrestFilterBuilder<T>
       // We'll use a generic mock or specific one matching usage.
       // The repo casts response to Map.
@@ -56,7 +56,7 @@ void main() {
       });
 
       // Mock RPC failure
-      final mockBuilder = MockPostgrestFilterBuilderList();
+      final mockBuilder = FakePostgrestFilterBuilderList();
       when(
         () => mockClient.rpc(any(), params: any(named: 'params')),
       ).thenReturn(mockBuilder);

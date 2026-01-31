@@ -8,14 +8,14 @@ void main() {
   late InboxRepository repository;
   late MockSupabaseClient mockClient;
   late MockSupabaseQueryBuilder mockQueryBuilder;
-  late MockPostgrestFilterBuilderList mockFilterBuilderList;
+  late FakePostgrestFilterBuilderList mockFilterBuilderList;
   late MockGoTrueClient mockAuth;
   late MockUser mockUser;
 
   setUp(() {
     mockClient = MockSupabaseClient();
     mockQueryBuilder = MockSupabaseQueryBuilder();
-    mockFilterBuilderList = MockPostgrestFilterBuilderList();
+    mockFilterBuilderList = FakePostgrestFilterBuilderList();
     mockAuth = MockGoTrueClient();
     mockUser = MockUser();
 
