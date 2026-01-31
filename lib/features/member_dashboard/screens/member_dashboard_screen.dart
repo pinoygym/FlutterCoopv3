@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../coop_center/coop_center_screen.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../../../providers/data_providers.dart';
-import 'send_money_screen.dart';
+import '../../wallet/presentation/screens/send_money_screen.dart';
+import '../../wallet/presentation/screens/wallet_screen.dart';
 import 'edit_profile_screen.dart';
 import 'qr_code_screen.dart';
 import '../../inbox/screens/inbox_screen.dart';
@@ -1004,17 +1005,14 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
             'Send',
             const Color(0xFF3B82F6), // Blue 500
             onTap: () {
-              if (_memberData != null) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        SendMoneyScreen(senderData: _memberData!),
-                  ),
-                ).then((success) {
-                  if (success == true) _loadMemberData();
-                });
-              }
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SendMoneyScreen(),
+                ),
+              ).then((_) {
+                if (_memberData != null) _loadMemberData();
+              });
             },
           ),
           _buildServiceItem(
@@ -1137,9 +1135,15 @@ class _MemberDashboardScreenState extends ConsumerState<MemberDashboardScreen> {
           ),
           _buildServiceItem(
             context,
-            Icons.account_balance_rounded,
-            'Transfer',
+            Icons.account_balance_wallet_rounded,
+            'Wallet',
             const Color(0xFFF59E0B), // Amber 500
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const WalletScreen()),
+              );
+            },
           ),
           _buildServiceItem(
             context,

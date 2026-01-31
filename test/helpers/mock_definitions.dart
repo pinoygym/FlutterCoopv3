@@ -1,5 +1,6 @@
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:async';
 
 // Top-level Supabase mocks
 class MockSupabaseClient extends Mock implements SupabaseClient {}
@@ -16,20 +17,69 @@ class MockGoTrueClient extends Mock implements GoTrueClient {}
 
 class MockUser extends Mock implements User {}
 
-class MockPostgrestFilterBuilderList extends Mock
+class FakePostgrestFilterBuilderList
     implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {
-  // Explicit override to ensure mocktail handles it correctly
-  /*
+  final List<Map<String, dynamic>> _data;
+
+  FakePostgrestFilterBuilderList(this._data);
+
   @override
   Future<R> then<R>(
-      FutureOr<R> Function(List<Map<String, dynamic>> value) onValue,
-      {Function? onError}) {
-    return super.noSuchMethod(
-      Invocation.method(#then, [onValue], {#onError: onError}),
-      returnValue: Future<R>.value(),
-    );
+    FutureOr<R> Function(List<Map<String, dynamic>> value) onValue, {
+    Function? onError,
+  }) {
+    try {
+      final result = onValue(_data);
+      return Future.value(result);
+    } catch (e) {
+      if (onError != null) {
+        return Future.value(onError(e));
+      }
+      rethrow;
+    }
   }
-  */
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> order(
+    String column, {
+    bool ascending = false,
+    bool nullsFirst = false,
+    String? referencedTable,
+  }) => this;
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> range(
+    int from,
+    int to, {
+    String? referencedTable,
+  }) => this;
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> ilike(
+    String column,
+    String pattern,
+  ) => this;
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> eq(
+    String column,
+    Object value,
+  ) => this;
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> or(
+    String filter, {
+    String? referencedTable,
+  }) => this;
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> neq(
+    String column,
+    Object value,
+  ) => this;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => this;
 }
 
 class MockPostgrestFilterBuilderMap extends Mock

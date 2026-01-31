@@ -48,6 +48,8 @@ void main() {
     expect(find.widgetWithText(AuthButton, 'Sign In'), findsOneWidget);
     expect(find.text('Forgot Password?'), findsOneWidget);
     expect(find.text('Sign Up'), findsOneWidget);
+    expect(find.text('Go Mobile'), findsOneWidget);
+    expect(find.text('Download'), findsOneWidget);
   });
 
   testWidgets('LoginScreen validation works', (WidgetTester tester) async {

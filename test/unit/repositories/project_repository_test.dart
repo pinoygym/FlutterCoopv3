@@ -8,44 +8,16 @@ void main() {
   late ProjectRepository repository;
   late MockSupabaseClient mockClient;
   late MockSupabaseQueryBuilder mockQueryBuilder;
-  late MockPostgrestFilterBuilderList mockFilterBuilderList;
+  late FakePostgrestFilterBuilderList fakeFilterBuilderList;
 
-  setUpAll(() {
-    registerFallbackValue((dynamic _) {});
-    registerFallbackValue(StackTrace.empty);
-  });
-
-  setUp(() {
+  setUp(() async {
     mockClient = MockSupabaseClient();
     mockQueryBuilder = MockSupabaseQueryBuilder();
-    mockFilterBuilderList = MockPostgrestFilterBuilderList();
 
     SharedPreferences.setMockInitialValues({});
     repository = ProjectRepository(client: mockClient);
 
     when(() => mockClient.from(any())).thenReturn(mockQueryBuilder);
-    when(
-      () => mockQueryBuilder.select(any()),
-    ).thenReturn(mockFilterBuilderList);
-    when(() => mockQueryBuilder.select()).thenReturn(mockFilterBuilderList);
-    when(
-      () => mockQueryBuilder.insert(any()),
-    ).thenReturn(mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.order(
-        any(),
-        ascending: any(named: 'ascending'),
-      ),
-    ).thenReturn(mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.range(any(), any()),
-    ).thenReturn(mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.ilike(any(), any()),
-    ).thenReturn(mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.eq(any(), any()),
-    ).thenReturn(mockFilterBuilderList);
   });
 
   group('ProjectRepository', () {
@@ -54,13 +26,11 @@ void main() {
     ];
 
     test('getProjects fetches from API', () async {
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0];
-        if (callback is Function(List<Map<String, dynamic>>)) {
-          callback(mockProjects);
-        }
-        return Future.value(mockProjects);
-      });
+      // Create fake with mock data
+      fakeFilterBuilderList = FakePostgrestFilterBuilderList(mockProjects);
+      when(
+        () => mockQueryBuilder.select(any()),
+      ).thenReturn(fakeFilterBuilderList);
 
       final result = await repository.getProjects();
       expect(result, equals(mockProjects));
@@ -69,10 +39,11 @@ void main() {
     test('createProject calls insert', () async {
       final newProject = {'name': 'New Project'};
 
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0] as dynamic;
-        return Future.value(callback([]));
-      });
+      // Create fake that completes successfully
+      fakeFilterBuilderList = FakePostgrestFilterBuilderList([]);
+      when(
+        () => mockQueryBuilder.insert(any()),
+      ).thenReturn(fakeFilterBuilderList);
 
       await repository.createProject(newProject);
 

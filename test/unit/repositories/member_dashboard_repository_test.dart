@@ -12,7 +12,7 @@ class MockUser extends Mock implements User {}
 
 class MockSupabaseQueryBuilder extends Mock implements SupabaseQueryBuilder {}
 
-class MockPostgrestFilterBuilderList extends Mock
+class FakePostgrestFilterBuilderList extends Mock
     implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {}
 
 class MockPostgrestTransformBuilderMap extends Mock
@@ -24,7 +24,7 @@ void main() {
   late MockGoTrueClient mockAuth;
   late MockUser mockUser;
   late MockSupabaseQueryBuilder mockQueryBuilder;
-  late MockPostgrestFilterBuilderList mockFilterBuilderList;
+  late FakePostgrestFilterBuilderList mockFilterBuilderList;
   late MockPostgrestTransformBuilderMap mockTransformBuilderMap;
 
   setUp(() {
@@ -32,7 +32,7 @@ void main() {
     mockAuth = MockGoTrueClient();
     mockUser = MockUser();
     mockQueryBuilder = MockSupabaseQueryBuilder();
-    mockFilterBuilderList = MockPostgrestFilterBuilderList();
+    mockFilterBuilderList = FakePostgrestFilterBuilderList();
     mockTransformBuilderMap = MockPostgrestTransformBuilderMap();
 
     repository = MemberDashboardRepository(client: mockClient);

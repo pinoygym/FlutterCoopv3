@@ -8,41 +8,16 @@ void main() {
   late LoanRepository repository;
   late MockSupabaseClient mockClient;
   late MockSupabaseQueryBuilder mockQueryBuilder;
-  late MockPostgrestFilterBuilderList mockFilterBuilderList;
+  late FakePostgrestFilterBuilderList fakeFilterBuilderList;
 
-  setUpAll(() {
-    registerFallbackValue((dynamic _) {});
-    registerFallbackValue(StackTrace.empty);
-  });
-
-  setUp(() {
+  setUp(() async {
     mockClient = MockSupabaseClient();
     mockQueryBuilder = MockSupabaseQueryBuilder();
-    mockFilterBuilderList = MockPostgrestFilterBuilderList();
 
     SharedPreferences.setMockInitialValues({});
     repository = LoanRepository(client: mockClient);
 
     when(() => mockClient.from(any())).thenReturn(mockQueryBuilder);
-    when(
-      () => mockQueryBuilder.select(any()),
-    ).thenReturn(mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.order(
-        any(),
-        ascending: any(named: 'ascending'),
-      ),
-    ).thenReturn(mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.range(any(), any()),
-    ).thenReturn(mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.or(any()),
-    ).thenReturn(mockFilterBuilderList);
-
-    when(
-      () => mockQueryBuilder.insert(any()),
-    ).thenReturn(mockFilterBuilderList);
   });
 
   group('LoanRepository', () {
@@ -51,13 +26,11 @@ void main() {
     ];
 
     test('getLoans fetches from API', () async {
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0];
-        if (callback is Function(List<Map<String, dynamic>>)) {
-          callback(mockLoans);
-        }
-        return Future.value(mockLoans);
-      });
+      // Create fake with mock data
+      fakeFilterBuilderList = FakePostgrestFilterBuilderList(mockLoans);
+      when(
+        () => mockQueryBuilder.select(any()),
+      ).thenReturn(fakeFilterBuilderList);
 
       final result = await repository.getLoans();
       expect(result, equals(mockLoans));
@@ -66,10 +39,11 @@ void main() {
     test('createLoan calls insert', () async {
       final newLoan = {'amount': 1000.0, 'member_id': 1};
 
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0] as dynamic;
-        return Future.value(callback([]));
-      });
+      // Create fake that completes successfully
+      fakeFilterBuilderList = FakePostgrestFilterBuilderList([]);
+      when(
+        () => mockQueryBuilder.insert(any()),
+      ).thenReturn(fakeFilterBuilderList);
 
       await repository.createLoan(newLoan);
 
