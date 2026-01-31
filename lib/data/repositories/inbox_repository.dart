@@ -1,14 +1,22 @@
 import 'base_repository.dart';
+import '../../logic/cache_service.dart';
 
 class InboxRepository extends BaseRepository {
+  final _cache = CacheService();
   InboxRepository({super.client});
+
+  static const String _messagesCacheKey = 'inbox_messages_';
+  static const String _notificationsCacheKey = 'inbox_notifications';
+  static const String _unreadMsgCountKey = 'unread_msg_count';
+  static const String _unreadNotifCountKey = 'unread_notif_count';
 
   /// Get messages for current user
   Future<List<Map<String, dynamic>>> getMessages({
-    int limit = 50,
-    int offset = 0,
+    int page = 0,
+    int limit = 20,
   }) async {
-    return handleError(() async {
+    final cacheKey = '${_messagesCacheKey}page_${page}_limit_$limit';
+    try {
       final currentUser = client.auth.currentUser;
       if (currentUser == null) throw Exception('User not authenticated');
 
@@ -26,15 +34,24 @@ class InboxRepository extends BaseRepository {
           .select('*, sender:sender_id(name), recipient:recipient_id(name)')
           .or('sender_id.eq.$memberId,recipient_id.eq.$memberId')
           .order('created_at', ascending: false)
-          .range(offset, offset + limit - 1);
+          .range(page * limit, (page + 1) * limit - 1);
 
-      return List<Map<String, dynamic>>.from(response);
-    });
+      final data = List<Map<String, dynamic>>.from(response);
+      await _cache.save(cacheKey, data);
+      return data;
+    } catch (e) {
+      final cached = await _cache.get(cacheKey);
+      if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      // Propagate error only if no cache to fallback on (or empty cache if that's preferred, but let's rethrow for now to show error states if completely offline with no data)
+      // Actually for "offline" support, if we have no cache, we probably want to return default or rethrow.
+      // Re-throwing allows the UI to handle the error state.
+      rethrow;
+    }
   }
 
   /// Get unread message count
   Future<int> getUnreadMessageCount() async {
-    return handleError(() async {
+    try {
       final currentUser = client.auth.currentUser;
       if (currentUser == null) return 0;
 
@@ -52,13 +69,23 @@ class InboxRepository extends BaseRepository {
           .eq('recipient_id', memberId)
           .isFilter('read_at', null);
 
-      return (response as List).length;
-    });
+      final count = (response as List).length;
+      await _cache.save(_unreadMsgCountKey, count);
+      return count;
+    } catch (e) {
+      final cached = await _cache.get(_unreadMsgCountKey);
+      if (cached != null) return cached as int;
+      return 0;
+    }
   }
 
   /// Get unread notifications
-  Future<List<Map<String, dynamic>>> getNotifications() async {
-    return handleError(() async {
+  Future<List<Map<String, dynamic>>> getNotifications({
+    int page = 0,
+    int limit = 20,
+  }) async {
+    final cacheKey = '${_notificationsCacheKey}_page_${page}_limit_$limit';
+    try {
       final currentUser = client.auth.currentUser;
       if (currentUser == null) return [];
 
@@ -66,15 +93,22 @@ class InboxRepository extends BaseRepository {
           .from('notifications')
           .select()
           .eq('user_id', currentUser.id)
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .range(page * limit, (page + 1) * limit - 1);
 
-      return List<Map<String, dynamic>>.from(response);
-    });
+      final data = List<Map<String, dynamic>>.from(response);
+      await _cache.save(cacheKey, data);
+      return data;
+    } catch (e) {
+      final cached = await _cache.get(cacheKey);
+      if (cached != null) return List<Map<String, dynamic>>.from(cached);
+      return [];
+    }
   }
 
   /// Get unread notification count
   Future<int> getUnreadNotificationCount() async {
-    return handleError(() async {
+    try {
       final currentUser = client.auth.currentUser;
       if (currentUser == null) return 0;
 
@@ -84,8 +118,14 @@ class InboxRepository extends BaseRepository {
           .eq('user_id', currentUser.id)
           .isFilter('read_at', null);
 
-      return (response as List).length;
-    });
+      final count = (response as List).length;
+      await _cache.save(_unreadNotifCountKey, count);
+      return count;
+    } catch (e) {
+      final cached = await _cache.get(_unreadNotifCountKey);
+      if (cached != null) return cached as int;
+      return 0;
+    }
   }
 
   /// Mark message as read

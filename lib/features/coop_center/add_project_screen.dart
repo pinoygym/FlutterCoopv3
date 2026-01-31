@@ -147,7 +147,7 @@ class _AddProjectScreenState extends ConsumerState<AddProjectScreen> {
                       labelText: 'Project Leader',
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedLeader != null
+                    initialValue: _selectedLeader != null
                         ? (_selectedLeader!['id'] as num).toInt()
                         : null,
                     items: members

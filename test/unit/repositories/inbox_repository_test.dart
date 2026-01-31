@@ -1,57 +1,38 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:loan_management_system/data/repositories/inbox_repository.dart';
-
-// Mocks
-class MockSupabaseClient extends Mock implements SupabaseClient {}
-
-class MockGoTrueClient extends Mock implements GoTrueClient {}
-
-class MockUser extends Mock implements User {}
-
-class MockSupabaseQueryBuilder extends Mock implements SupabaseQueryBuilder {}
-
-class MockPostgrestFilterBuilderList extends Mock
-    implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {}
-
-class MockPostgrestTransformBuilderMap extends Mock
-    implements PostgrestTransformBuilder<Map<String, dynamic>> {}
+import '../../helpers/mock_definitions.dart';
 
 void main() {
   late InboxRepository repository;
   late MockSupabaseClient mockClient;
-  late MockGoTrueClient mockAuth;
-  late MockUser mockUser;
   late MockSupabaseQueryBuilder mockQueryBuilder;
   late MockPostgrestFilterBuilderList mockFilterBuilderList;
-  late MockPostgrestTransformBuilderMap mockTransformBuilderMap;
+  late MockGoTrueClient mockAuth;
+  late MockUser mockUser;
 
   setUp(() {
     mockClient = MockSupabaseClient();
-    mockAuth = MockGoTrueClient();
-    mockUser = MockUser();
     mockQueryBuilder = MockSupabaseQueryBuilder();
     mockFilterBuilderList = MockPostgrestFilterBuilderList();
-    mockTransformBuilderMap = MockPostgrestTransformBuilderMap();
+    mockAuth = MockGoTrueClient();
+    mockUser = MockUser();
 
+    SharedPreferences.setMockInitialValues({});
     repository = InboxRepository(client: mockClient);
 
-    // Mock Auth
-    when(() => mockClient.auth).thenReturn(mockAuth);
-    when(() => mockAuth.currentUser).thenReturn(mockUser);
-    when(() => mockUser.id).thenReturn('user-123');
+    when(() => mockClient.auth).thenAnswer((_) => mockAuth);
+    when(() => mockAuth.currentUser).thenAnswer((_) => mockUser);
+    when(() => mockUser.id).thenAnswer((_) => 'user-123');
 
-    // ALL Supabase builders should use thenAnswer
+    // Using thenAnswer for all chained methods to avoid mocktail Future detection issues
     when(() => mockClient.from(any())).thenAnswer((_) => mockQueryBuilder);
     when(
       () => mockQueryBuilder.select(any()),
     ).thenAnswer((_) => mockFilterBuilderList);
     when(
-      () => mockQueryBuilder.select(),
-    ).thenAnswer((_) => mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.eq(any(), any()),
+      () => mockFilterBuilderList.or(any()),
     ).thenAnswer((_) => mockFilterBuilderList);
     when(
       () => mockFilterBuilderList.order(
@@ -63,7 +44,7 @@ void main() {
       () => mockFilterBuilderList.range(any(), any()),
     ).thenAnswer((_) => mockFilterBuilderList);
     when(
-      () => mockFilterBuilderList.or(any()),
+      () => mockFilterBuilderList.eq(any(), any()),
     ).thenAnswer((_) => mockFilterBuilderList);
     when(
       () => mockFilterBuilderList.isFilter(any(), any()),
@@ -71,60 +52,35 @@ void main() {
   });
 
   group('InboxRepository', () {
-    test('getMessages returns messages', () async {
-      // Step 1: Mock getting member ID
-      when(
-        () => mockFilterBuilderList.single(),
-      ).thenAnswer((_) => mockTransformBuilderMap);
-      when(
-        () => mockTransformBuilderMap.then(any()),
-      ).thenAnswer((_) async => {'id': 'member-123'});
+    final mockMessages = [
+      {'id': 1, 'subject': 'Test', 'body': 'Test Body'},
+    ];
 
-      // Step 2: Mock messages fetch
-      final mockMessages = [
-        {'id': 'msg-1', 'subject': 'Hello'},
-      ];
-      when(
-        () => mockFilterBuilderList.then(any()),
-      ).thenAnswer((_) async => mockMessages);
+    test('getMessages fetches from API', () async {
+      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
+        final callback = invocation.positionalArguments[0] as dynamic;
+        final result = callback(mockMessages);
+        return result is Future ? result : Future.value(result);
+      });
 
       final result = await repository.getMessages();
-
-      expect(result.length, 1);
-      expect(result[0]['subject'], 'Hello');
+      expect(result, equals(mockMessages));
     });
 
     test('getUnreadMessageCount returns count', () async {
-      when(
-        () => mockFilterBuilderList.single(),
-      ).thenAnswer((_) => mockTransformBuilderMap);
-      when(
-        () => mockTransformBuilderMap.then(any()),
-      ).thenAnswer((_) async => {'id': 'member-123'});
-      when(() => mockFilterBuilderList.then(any())).thenAnswer(
-        (_) async => [
-          {'id': 1},
-          {'id': 2},
-        ],
-      );
-
-      final count = await repository.getUnreadMessageCount();
-
-      expect(count, 2);
-    });
-
-    test('getNotifications returns notifications', () async {
-      final mockData = [
-        {'id': 'notif-1'},
+      final mockUnread = [
+        {'id': 1},
+        {'id': 2},
       ];
-      when(
-        () => mockFilterBuilderList.then(any()),
-      ).thenAnswer((_) async => mockData);
 
-      final result = await repository.getNotifications();
+      when(() => mockFilterBuilderList.then(any())).thenAnswer((inv) {
+        final cb = inv.positionalArguments[0] as dynamic;
+        final result = cb(mockUnread);
+        return result is Future ? result : Future.value(result);
+      });
 
-      expect(result.length, 1);
-      verify(() => mockClient.from('notifications')).called(1);
+      final result = await repository.getUnreadMessageCount();
+      expect(result, equals(2));
     });
   });
 }

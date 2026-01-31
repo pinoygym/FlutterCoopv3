@@ -21,10 +21,19 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  List<Message> _messages = [];
-  List<AppNotification> _notifications = [];
-  bool _isLoadingMessages = true;
-  bool _isLoadingNotifications = true;
+  final List<Message> _messages = [];
+  final List<AppNotification> _notifications = [];
+  bool _isLoadingMessages = false;
+  bool _isLoadingNotifications = false;
+
+  final ScrollController _messagesScrollController = ScrollController();
+  final ScrollController _notificationsScrollController = ScrollController();
+
+  int _messagesPage = 0;
+  int _notificationsPage = 0;
+  final int _limit = 20;
+  bool _hasMoreMessages = true;
+  bool _hasMoreNotifications = true;
 
   RealtimeChannel? _messageChannel;
   RealtimeChannel? _notificationChannel;
@@ -38,16 +47,37 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
       if (mounted) setState(() {});
     });
     _loadData();
-    // _setupRealtimeSubscriptions(); // TODO: Implement in repository
+    _messagesScrollController.addListener(_onMessagesScroll);
+    _notificationsScrollController.addListener(_onNotificationsScroll);
     _getCurrentMemberId();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _messagesScrollController.dispose();
+    _notificationsScrollController.dispose();
     _messageChannel?.unsubscribe();
     _notificationChannel?.unsubscribe();
     super.dispose();
+  }
+
+  void _onMessagesScroll() {
+    if (_messagesScrollController.position.pixels >=
+            _messagesScrollController.position.maxScrollExtent - 200 &&
+        !_isLoadingMessages &&
+        _hasMoreMessages) {
+      _loadMessages();
+    }
+  }
+
+  void _onNotificationsScroll() {
+    if (_notificationsScrollController.position.pixels >=
+            _notificationsScrollController.position.maxScrollExtent - 200 &&
+        !_isLoadingNotifications &&
+        _hasMoreNotifications) {
+      _loadNotifications();
+    }
   }
 
   Future<void> _getCurrentMemberId() async {
@@ -65,14 +95,30 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
   }
 
   Future<void> _loadData() async {
-    await Future.wait([_loadMessages(), _loadNotifications()]);
+    await Future.wait([
+      _loadMessages(refresh: true),
+      _loadNotifications(refresh: true),
+    ]);
   }
 
-  Future<void> _loadMessages() async {
+  Future<void> _loadMessages({bool refresh = false}) async {
+    if (_isLoadingMessages) return;
+
+    if (refresh) {
+      setState(() {
+        _messagesPage = 0;
+        _messages.clear();
+        _hasMoreMessages = true;
+      });
+    }
+
     try {
       setState(() => _isLoadingMessages = true);
       final repository = ref.read(inboxRepositoryProvider);
-      final messagesData = await repository.getMessages();
+      final messagesData = await repository.getMessages(
+        page: _messagesPage,
+        limit: _limit,
+      );
 
       final messages = messagesData.map((json) {
         final senderName = json['sender']?['name'] as String?;
@@ -86,8 +132,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
       }).toList();
 
       setState(() {
-        _messages = messages;
+        _messages.addAll(messages);
         _isLoadingMessages = false;
+        _hasMoreMessages = messages.length == _limit;
+        _messagesPage++;
       });
     } catch (e) {
       debugPrint('Error loading messages: $e');
@@ -95,19 +143,34 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
     }
   }
 
-  Future<void> _loadNotifications() async {
+  Future<void> _loadNotifications({bool refresh = false}) async {
+    if (_isLoadingNotifications) return;
+
+    if (refresh) {
+      setState(() {
+        _notificationsPage = 0;
+        _notifications.clear();
+        _hasMoreNotifications = true;
+      });
+    }
+
     try {
       setState(() => _isLoadingNotifications = true);
       final repository = ref.read(inboxRepositoryProvider);
-      final notificationsData = await repository.getNotifications();
+      final notificationsData = await repository.getNotifications(
+        page: _notificationsPage,
+        limit: _limit,
+      );
 
       final notifications = notificationsData
           .map((json) => AppNotification.fromJson(json))
           .toList();
 
       setState(() {
-        _notifications = notifications;
+        _notifications.addAll(notifications);
         _isLoadingNotifications = false;
+        _hasMoreNotifications = notifications.length == _limit;
+        _notificationsPage++;
       });
     } catch (e) {
       debugPrint('Error loading notifications: $e');
@@ -211,7 +274,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
   }
 
   Widget _buildMessagesTab() {
-    if (_isLoadingMessages) {
+    if (_isLoadingMessages && _messages.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -224,10 +287,20 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
     }
 
     return RefreshIndicator(
-      onRefresh: _loadMessages,
+      onRefresh: () => _loadMessages(refresh: true),
       child: ListView.builder(
-        itemCount: _messages.length,
+        controller: _messagesScrollController,
+        itemCount: _messages.length + (_hasMoreMessages ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index == _messages.length) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16.0),
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
+
           final message = _messages[index];
           final isCurrentUserSender = message.senderId == _currentMemberId;
 
@@ -253,7 +326,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
                   ),
                 );
                 // Reload messages after returning
-                _loadMessages();
+                _loadMessages(refresh: true);
               }
             },
           );
@@ -263,7 +336,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
   }
 
   Widget _buildNotificationsTab() {
-    if (_isLoadingNotifications) {
+    if (_isLoadingNotifications && _notifications.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -276,10 +349,20 @@ class _InboxScreenState extends ConsumerState<InboxScreen>
     }
 
     return RefreshIndicator(
-      onRefresh: _loadNotifications,
+      onRefresh: () => _loadNotifications(refresh: true),
       child: ListView.builder(
-        itemCount: _notifications.length,
+        controller: _notificationsScrollController,
+        itemCount: _notifications.length + (_hasMoreNotifications ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index == _notifications.length) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16.0),
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
+
           final notification = _notifications[index];
 
           return NotificationListItem(

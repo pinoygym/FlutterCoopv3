@@ -76,10 +76,10 @@ void main() {
       ];
 
       when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback =
-            invocation.positionalArguments[0]
-                as void Function(List<Map<String, dynamic>>);
-        callback(mockData);
+        final callback = invocation.positionalArguments[0] as dynamic;
+        if (callback is Function(List<Map<String, dynamic>>)) {
+          callback(mockData);
+        }
         return Future.value(mockData);
       });
 
@@ -95,10 +95,10 @@ void main() {
       ];
 
       when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback =
-            invocation.positionalArguments[0]
-                as void Function(List<Map<String, dynamic>>);
-        callback(mockData);
+        final callback = invocation.positionalArguments[0] as dynamic;
+        if (callback is Function(List<Map<String, dynamic>>)) {
+          callback(mockData);
+        }
         return Future.value(mockData);
       });
 
@@ -111,10 +111,10 @@ void main() {
       final mockData = {'id': 'member-123', 'name': 'John Doe'};
 
       when(() => mockTransformBuilderMap.then(any())).thenAnswer((invocation) {
-        final callback =
-            invocation.positionalArguments[0]
-                as void Function(Map<String, dynamic>?);
-        callback(mockData);
+        final callback = invocation.positionalArguments[0] as dynamic;
+        if (callback is Function(Map<String, dynamic>?)) {
+          callback(mockData);
+        }
         return Future.value(mockData);
       });
 

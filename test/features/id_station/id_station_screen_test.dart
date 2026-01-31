@@ -14,13 +14,7 @@ void main() {
     // Verify Title
     expect(find.text('ID Station'), findsOneWidget);
 
-    // Verify ID Card Preview Text
-    expect(find.text('BUKIDNON PLANTERS'), findsOneWidget);
-    expect(find.text('RAMON BAUTISTA'), findsOneWidget);
-    expect(find.text('ID: 24-08-001-A'), findsOneWidget);
-
-    // Verify functionality placeholder
-    expect(find.text('Select Member to Print'), findsOneWidget);
-    expect(find.text('Search functionality coming soon'), findsOneWidget);
+    // Initial state should say SELECT MEMBER
+    expect(find.text('SELECT MEMBER'), findsOneWidget);
   });
 }

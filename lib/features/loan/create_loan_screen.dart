@@ -116,7 +116,7 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                       labelText: 'Select Member',
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedMember?['id'],
+                    initialValue: _selectedMember?['id'],
                     items: snapshot.data!
                         .map(
                           (c) => DropdownMenuItem<int>(
@@ -159,7 +159,7 @@ class _CreateLoanScreenState extends ConsumerState<CreateLoanScreen> {
                       labelText: 'Select Loan Type',
                       border: OutlineInputBorder(),
                     ),
-                    value: _selectedProduct?['id'],
+                    initialValue: _selectedProduct?['id'],
                     items: snapshot.data!
                         .map(
                           (p) => DropdownMenuItem<int>(

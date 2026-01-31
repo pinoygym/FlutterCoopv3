@@ -111,7 +111,7 @@ class _AddProposalScreenState extends ConsumerState<AddProposalScreen> {
 
                   return DropdownButtonFormField<int>(
                     key: ValueKey('author_${members.length}_${_author?['id']}'),
-                    value: _author?['id'],
+                    initialValue: _author?['id'],
                     items: members
                         .map(
                           (m) => DropdownMenuItem<int>(

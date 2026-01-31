@@ -9,6 +9,8 @@ import '../data/repositories/inbox_repository.dart';
 import '../data/repositories/member_dashboard_repository.dart';
 import '../data/repositories/qr_scanner_repository.dart';
 import '../data/repositories/auth_repository.dart';
+import '../data/repositories/config_repository.dart';
+import '../logic/version_check_service.dart';
 
 // Repository Providers
 final authRepositoryProvider = Provider((ref) => AuthRepository());
@@ -22,6 +24,14 @@ final memberDashboardRepositoryProvider = Provider(
   (ref) => MemberDashboardRepository(),
 );
 final qrScannerRepositoryProvider = Provider((ref) => QRScannerRepository());
+final configRepositoryProvider = Provider(
+  (ref) => ConfigRepository(client: Supabase.instance.client),
+);
+
+// Service Providers
+final versionCheckServiceProvider = Provider((ref) {
+  return VersionCheckService(ref.watch(configRepositoryProvider));
+});
 
 // Auth Providers
 final authStateProvider = StreamProvider<AuthState>((ref) {

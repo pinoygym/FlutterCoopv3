@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_coop_v3/features/auth/presentation/screens/login_screen.dart';
-import 'package:flutter_coop_v3/data/repositories/auth_repository.dart';
-import 'package:flutter_coop_v3/providers/data_providers.dart';
-import '../../helpers/test_fixtures.dart';
-import 'package:flutter_coop_v3/features/auth/presentation/widgets/auth_text_field.dart';
-import 'package:flutter_coop_v3/features/auth/presentation/widgets/auth_button.dart';
+import 'package:loan_management_system/features/auth/presentation/screens/login_screen.dart';
+import 'package:loan_management_system/data/repositories/auth_repository.dart';
+import 'package:loan_management_system/providers/data_providers.dart';
+import 'package:loan_management_system/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:loan_management_system/features/auth/presentation/widgets/auth_button.dart';
 import 'package:mocktail/mocktail.dart';
 
 // Mock AuthRepository
@@ -19,7 +18,15 @@ void main() {
     mockAuthRepository = MockAuthRepository();
   });
 
+  Future<void> setLargeScreen(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
   testWidgets('LoginScreen renders correctly', (WidgetTester tester) async {
+    await setLargeScreen(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -44,6 +51,7 @@ void main() {
   });
 
   testWidgets('LoginScreen validation works', (WidgetTester tester) async {
+    await setLargeScreen(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -55,7 +63,7 @@ void main() {
 
     // Tap Sign In without entering data
     await tester.tap(find.text('Sign In'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     // Verify error messages
     expect(find.text('Please enter your email'), findsOneWidget);

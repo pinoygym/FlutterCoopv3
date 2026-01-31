@@ -85,7 +85,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> {
                       labelText: 'Assignee (Optional)',
                       border: OutlineInputBorder(),
                     ),
-                    value: _assignee?['id'],
+                    initialValue: _assignee?['id'],
                     items: members
                         .map(
                           (m) => DropdownMenuItem<int>(
