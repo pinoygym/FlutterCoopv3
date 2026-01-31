@@ -12,6 +12,8 @@ import '../data/repositories/auth_repository.dart';
 import '../data/repositories/config_repository.dart';
 import '../logic/version_check_service.dart';
 
+import '../features/wallet/data/repositories/wallet_repository.dart';
+
 // Repository Providers
 final authRepositoryProvider = Provider((ref) => AuthRepository());
 final memberRepositoryProvider = Provider((ref) => MemberRepository());
@@ -24,6 +26,7 @@ final memberDashboardRepositoryProvider = Provider(
   (ref) => MemberDashboardRepository(),
 );
 final qrScannerRepositoryProvider = Provider((ref) => QRScannerRepository());
+final walletRepositoryProvider = Provider((ref) => WalletRepository());
 final configRepositoryProvider = Provider(
   (ref) => ConfigRepository(client: Supabase.instance.client),
 );
