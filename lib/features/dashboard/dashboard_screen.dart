@@ -654,9 +654,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Cooperative Modules',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              const Flexible(
+                child: Text(
+                  'Cooperative Modules',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               TextButton(onPressed: () {}, child: const Text('View All')),
             ],

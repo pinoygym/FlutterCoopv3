@@ -21,7 +21,7 @@ class FakePostgrestFilterBuilderList
     implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {
   final List<Map<String, dynamic>> _data;
 
-  FakePostgrestFilterBuilderList(this._data);
+  FakePostgrestFilterBuilderList([this._data = const []]);
 
   @override
   Future<R> then<R>(
