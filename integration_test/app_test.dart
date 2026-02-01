@@ -3,8 +3,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:loan_management_system/main.dart';
-import 'package:loan_management_system/providers/data_providers.dart';
+import 'package:bpaco_coop_one/main.dart';
+import 'package:bpaco_coop_one/providers/data_providers.dart';
 import '../test/helpers/mock_repositories.dart';
 
 void main() {

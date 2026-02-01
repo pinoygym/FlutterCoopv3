@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:loan_management_system/features/farm/farm_management_screen.dart';
+import 'package:bpaco_coop_one/features/farm/farm_management_screen.dart';
 
 void main() {
   testWidgets('FarmManagementScreen renders correctly', (

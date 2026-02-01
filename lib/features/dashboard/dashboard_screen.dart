@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:loan_management_system/features/user/user_screen.dart';
+import 'package:bpaco_coop_one/features/user/user_screen.dart';
 import 'package:intl/intl.dart';
 import '../member/member_list_screen.dart';
 import '../loan/loan_list_screen.dart';

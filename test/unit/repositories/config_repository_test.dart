@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:loan_management_system/data/repositories/config_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/config_repository.dart';
 import '../../helpers/mock_definitions.dart';
 
 void main() {

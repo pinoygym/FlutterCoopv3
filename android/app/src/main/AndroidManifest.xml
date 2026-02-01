@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="loan_management_system"
+        android:label="BPACO-Coop-One"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:extractNativeLibs="true">
@@ -32,7 +32,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <!-- Custom scheme for deep linking -->
-                <data android:scheme="com.example.loan_management_system"/>
+                <data android:scheme="bpaco-coop-one"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

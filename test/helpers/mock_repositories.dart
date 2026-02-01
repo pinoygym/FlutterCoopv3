@@ -1,11 +1,11 @@
 import 'package:mocktail/mocktail.dart';
-import 'package:loan_management_system/data/repositories/member_repository.dart';
-import 'package:loan_management_system/data/repositories/loan_repository.dart';
-import 'package:loan_management_system/data/repositories/dashboard_repository.dart';
-import 'package:loan_management_system/data/repositories/auth_repository.dart';
-import 'package:loan_management_system/data/repositories/inbox_repository.dart';
-import 'package:loan_management_system/data/repositories/project_repository.dart';
-import 'package:loan_management_system/data/repositories/config_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/member_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/loan_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/dashboard_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/auth_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/inbox_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/project_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/config_repository.dart';
 
 class MockMemberRepository extends Mock implements MemberRepository {}
 

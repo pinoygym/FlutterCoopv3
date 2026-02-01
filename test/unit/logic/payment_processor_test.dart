@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:loan_management_system/logic/payment_processor.dart';
+import 'package:bpaco_coop_one/logic/payment_processor.dart';
 
 void main() {
   group('PaymentProcessor Tests', () {

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:loan_management_system/features/auth/presentation/screens/register_screen.dart';
-import 'package:loan_management_system/features/auth/presentation/widgets/auth_text_field.dart';
-import 'package:loan_management_system/features/auth/presentation/widgets/auth_button.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/screens/register_screen.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/widgets/auth_button.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

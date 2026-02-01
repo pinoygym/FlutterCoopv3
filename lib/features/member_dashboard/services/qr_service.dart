@@ -45,13 +45,38 @@ class QRService {
   ///
   /// Handles both simple (string) and extended (JSON) formats
   static Map<String, dynamic> parseQRData(String qrData) {
+    final cleanData = qrData.trim();
     try {
       // Try to parse as JSON first
-      final decoded = jsonDecode(qrData) as Map<String, dynamic>;
+      final decoded = jsonDecode(cleanData) as Map<String, dynamic>;
       return decoded;
     } catch (e) {
-      // If not JSON, treat as simple member ID
-      return {'id': qrData, 'type': 'member_id'};
+      // If not JSON, try to extract ID from various formats
+
+      // 1. Check if it's a URL ending in a number (e.g. https://domain.com/12345)
+      // This handles cases where QR codes are actually profile links
+      final uri = Uri.tryParse(cleanData);
+      if (uri != null && uri.hasScheme && uri.pathSegments.isNotEmpty) {
+        final lastSegment = uri.pathSegments.last;
+        if (int.tryParse(lastSegment) != null) {
+          return {'id': lastSegment, 'type': 'member_id_url'};
+        }
+      }
+
+      // 2. Check if it's just a number (Physical ID card)
+      if (int.tryParse(cleanData) != null) {
+        return {'id': cleanData, 'type': 'member_id'};
+      }
+
+      // 3. Try to extract first sequence of digits if it's a mixed string (e.g. "ID: 12345")
+      // Careful: This is a fallback and might be risky, but useful for broad compatibility
+      final digitMatch = RegExp(r'\d+').firstMatch(cleanData);
+      if (digitMatch != null) {
+        return {'id': digitMatch.group(0), 'type': 'member_id_extracted'};
+      }
+
+      // Fallback: return as is, let the caller validation fail if needed
+      return {'id': cleanData, 'type': 'unknown'};
     }
   }
 

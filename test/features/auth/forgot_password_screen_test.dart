@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:loan_management_system/features/auth/presentation/screens/forgot_password_screen.dart';
-import 'package:loan_management_system/features/auth/presentation/widgets/auth_text_field.dart';
-import 'package:loan_management_system/features/auth/presentation/widgets/auth_button.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/screens/forgot_password_screen.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/widgets/auth_button.dart';
 import '../../helpers/test_fixtures.dart';
 
 void main() {

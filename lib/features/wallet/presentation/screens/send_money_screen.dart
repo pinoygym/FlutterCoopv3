@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../providers/data_providers.dart';
+import '../../../../features/member_dashboard/services/qr_service.dart';
 
 class SendMoneyScreen extends ConsumerStatefulWidget {
   const SendMoneyScreen({super.key});
@@ -71,12 +72,38 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
     });
 
     try {
+      final qrData = QRService.parseQRData(qrCode);
+      final memberId = qrData['id'];
+
+      if (memberId == null) {
+        setState(() => _searchError = 'Invalid QR Code: No ID found');
+        return;
+      }
+
+      // Check if ID is int (old format) or UUID/String (new format)
+      // WalletRepository.findMemberByQrCode was looking for int
+      // But now we should try to find by ID directly.
+      // Let's assume for now we use findMemberMemberId (int) or findMemberByPhone.
+      // Actually member table IDs seem to be INT based on previous repo code (int.tryParse).
+      // Let's see if we can parse it to int.
+
+      // However, QRService might return a string like "2026-..." which is not an int DB ID.
+      // Wait, let's check what ReceiveMoneyScreen sends.
+      // "final memberId = profile['id'].toString();" -> This is likely the DB ID (int) converted to string.
+
+      final dbId = int.tryParse(memberId.toString());
+      if (dbId == null) {
+        setState(() => _searchError = 'Invalid Member ID format');
+        return;
+      }
+
       final member = await ref
           .read(walletRepositoryProvider)
-          .findMemberByQrCode(qrCode);
+          .findMemberById(dbId);
+
       setState(() {
         if (member == null) {
-          _searchError = 'Invalid QR Code or Member not found';
+          _searchError = 'Member not found';
         } else {
           _recipient = member;
         }

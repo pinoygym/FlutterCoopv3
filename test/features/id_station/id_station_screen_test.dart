@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:loan_management_system/features/id_station/id_station_screen.dart';
+import 'package:bpaco_coop_one/features/id_station/id_station_screen.dart';
 
 void main() {
   testWidgets('IDStationScreen renders correctly', (WidgetTester tester) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../../../features/member_dashboard/services/qr_service.dart';
 import '../../../../providers/data_providers.dart';
 
 class ReceiveMoneyScreen extends ConsumerWidget {
@@ -31,7 +32,7 @@ class ReceiveMoneyScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     QrImageView(
-                      data: memberId,
+                      data: QRService.generateQRData(memberId, name: name),
                       version: QrVersions.auto,
                       size: 250.0,
                       backgroundColor: Colors.white,

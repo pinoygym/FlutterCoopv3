@@ -26,21 +26,6 @@ class WalletRepository {
     return response;
   }
 
-  Future<Map<String, dynamic>?> findMemberByQrCode(String qrCode) async {
-    // Basic validation: check if numeric (ID)
-    // If QR code format changes (e.g. JSON), update this logic.
-    final id = int.tryParse(qrCode);
-    if (id == null) return null;
-
-    final response = await _client
-        .from('members')
-        .select()
-        .eq('id', id)
-        .maybeSingle();
-
-    return response;
-  }
-
   Future<Map<String, dynamic>?> findMemberById(int id) async {
     final response = await _client
         .from('members')

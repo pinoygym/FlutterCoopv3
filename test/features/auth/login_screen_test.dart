@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:loan_management_system/features/auth/presentation/screens/login_screen.dart';
-import 'package:loan_management_system/data/repositories/auth_repository.dart';
-import 'package:loan_management_system/providers/data_providers.dart';
-import 'package:loan_management_system/features/auth/presentation/widgets/auth_text_field.dart';
-import 'package:loan_management_system/features/auth/presentation/widgets/auth_button.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/screens/login_screen.dart';
+import 'package:bpaco_coop_one/data/repositories/auth_repository.dart';
+import 'package:bpaco_coop_one/providers/data_providers.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/widgets/auth_text_field.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/widgets/auth_button.dart';
 import 'package:mocktail/mocktail.dart';
 
 // Mock AuthRepository

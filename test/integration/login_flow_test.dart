@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:loan_management_system/features/auth/presentation/screens/login_screen.dart';
-import 'package:loan_management_system/providers/data_providers.dart';
+import 'package:bpaco_coop_one/features/auth/presentation/screens/login_screen.dart';
+import 'package:bpaco_coop_one/providers/data_providers.dart';
 import '../helpers/mock_repositories.dart';
 
 void main() {

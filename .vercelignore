@@ -4,6 +4,7 @@
 .pub/
 build/
 !build/web/
+*.apk
 
 # IDE
 .idea/

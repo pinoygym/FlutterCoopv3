@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:loan_management_system/logic/loan_calculator.dart';
+import 'package:bpaco_coop_one/logic/loan_calculator.dart';
 
 void main() {
   group('LoanCalculator Tests', () {

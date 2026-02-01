@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:loan_management_system/data/repositories/member_dashboard_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/member_dashboard_repository.dart';
 
 // Mocks
 class MockSupabaseClient extends Mock implements SupabaseClient {}

@@ -241,13 +241,19 @@ class _TransactionList extends ConsumerWidget {
               'MMM d, y h:mm a',
             ).format(tx.createdAt);
 
+            IconData iconData;
+            if (tx.transactionType == 'CASH_IN') {
+              iconData = Icons.download; // or add_circle
+            } else if (tx.transactionType == 'CASH_OUT') {
+              iconData = Icons.upload; // or remove_circle
+            } else {
+              iconData = isPositive ? Icons.arrow_downward : Icons.arrow_upward;
+            }
+
             return ListTile(
               leading: CircleAvatar(
                 backgroundColor: amountColor.withOpacity(0.1),
-                child: Icon(
-                  isPositive ? Icons.arrow_downward : Icons.arrow_upward,
-                  color: amountColor,
-                ),
+                child: Icon(iconData, color: amountColor),
               ),
               title: Text(
                 displayType,

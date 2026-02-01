@@ -1,4 +1,4 @@
-import 'package:loan_management_system/features/user/user_service.dart';
+import 'package:bpaco_coop_one/features/user/user_service.dart';
 
 Future<void> main() async {
   final service = UserService();

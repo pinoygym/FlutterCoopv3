@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'send_money_screen.dart'; // Reuse WalletQRScannerScreen
+import '../../../../features/member_dashboard/services/qr_service.dart';
 import '../../../../providers/data_providers.dart';
 
 class CashOperationsScreen extends ConsumerStatefulWidget {
@@ -64,12 +65,27 @@ class _CashOperationsScreenState extends ConsumerState<CashOperationsScreen> {
     });
 
     try {
+      final qrData = QRService.parseQRData(qrCode);
+      final memberId = qrData['id'];
+
+      if (memberId == null) {
+        setState(() => _searchError = 'Invalid QR Code: No ID found');
+        return;
+      }
+
+      final dbId = int.tryParse(memberId.toString());
+      if (dbId == null) {
+        setState(() => _searchError = 'Invalid Member ID format');
+        return;
+      }
+
       final member = await ref
           .read(walletRepositoryProvider)
-          .findMemberByQrCode(qrCode);
+          .findMemberById(dbId);
+
       setState(() {
         if (member == null) {
-          _searchError = 'Invalid QR Code or Member not found';
+          _searchError = 'Member not found';
         } else {
           _member = member;
         }

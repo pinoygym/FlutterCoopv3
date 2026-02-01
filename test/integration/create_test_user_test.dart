@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // Import this
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:loan_management_system/data/repositories/auth_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/auth_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

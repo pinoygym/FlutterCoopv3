@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:loan_management_system/logic/member_validator.dart';
+import 'package:bpaco_coop_one/logic/member_validator.dart';
 
 void main() {
   group('MemberValidator Tests', () {

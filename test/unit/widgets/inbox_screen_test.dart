@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:loan_management_system/features/inbox/screens/inbox_screen.dart';
-import 'package:loan_management_system/providers/data_providers.dart';
-import 'package:loan_management_system/data/repositories/inbox_repository.dart';
-import 'package:loan_management_system/data/repositories/member_dashboard_repository.dart';
+import 'package:bpaco_coop_one/features/inbox/screens/inbox_screen.dart';
+import 'package:bpaco_coop_one/providers/data_providers.dart';
+import 'package:bpaco_coop_one/data/repositories/inbox_repository.dart';
+import 'package:bpaco_coop_one/data/repositories/member_dashboard_repository.dart';
 
 // Mocks
 class MockInboxRepository extends Mock implements InboxRepository {}

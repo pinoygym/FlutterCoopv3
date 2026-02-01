@@ -86,7 +86,7 @@ class LoanManagementApp extends ConsumerWidget {
     final appTheme = ref.watch(themeProvider);
 
     return MaterialApp(
-      title: 'Loan Management System',
+      title: 'BPACO-Coop-One',
       debugShowCheckedModeBanner: false,
       theme: appTheme
           .themeData, // Use the themeData getter from the selected AppTheme
@@ -101,7 +101,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Loan Management')),
+      appBar: AppBar(title: const Text('BPACO-Coop-One')),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
