@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,12 +69,171 @@ class MockInboxRepository extends Mock implements InboxRepository {
 
 class MockQRScannerRepository extends Mock implements QRScannerRepository {}
 
+// --- Fakes for NetworkImage ---
+class FakeHttpHeaders extends Fake implements HttpHeaders {
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+
+  @override
+  void add(String name, Object value, {bool preserveHeaderCase = false}) {}
+
+  @override
+  void removeAll(String name) {}
+}
+
+class MockHttpClientResponse extends Mock implements HttpClientResponse {}
+
+class FakeHttpClientRequest extends Fake implements HttpClientRequest {
+  final _headers = FakeHttpHeaders();
+  final _response = MockHttpClientResponse();
+
+  FakeHttpClientRequest() {
+    when(() => _response.statusCode).thenReturn(200);
+    when(() => _response.contentLength).thenReturn(transparentImage.length);
+    when(() => _response.headers).thenReturn(_headers); // Re-use fake headers
+    when(
+      () => _response.compressionState,
+    ).thenReturn(HttpClientResponseCompressionState.notCompressed);
+    when(
+      () => _response.listen(
+        any(),
+        onDone: any(named: 'onDone'),
+        onError: any(named: 'onError'),
+        cancelOnError: any(named: 'cancelOnError'),
+      ),
+    ).thenAnswer((invocation) {
+      final onData =
+          invocation.positionalArguments[0] as void Function(List<int>);
+      final onDone = invocation.namedArguments[#onDone] as void Function()?;
+      onData(transparentImage);
+      onDone?.call();
+      return MockStreamSubscription<List<int>>();
+    });
+  }
+
+  @override
+  HttpHeaders get headers => _headers;
+
+  @override
+  Future<HttpClientResponse> close() async => _response;
+
+  @override
+  bool persistentConnection = true;
+
+  @override
+  bool followRedirects = true;
+
+  @override
+  int maxRedirects = 5;
+}
+
+class FakeHttpClient extends Fake implements HttpClient {
+  @override
+  bool autoUncompress = true;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async {
+    return FakeHttpClientRequest();
+  }
+}
+
+class TestHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    return _createMockHttpClient();
+  }
+}
+
+// 1x1 transparent PNG pixels
+final transparentImage = [
+  137,
+  80,
+  78,
+  71,
+  13,
+  10,
+  26,
+  10,
+  0,
+  0,
+  0,
+  13,
+  73,
+  72,
+  68,
+  82,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  1,
+  8,
+  6,
+  0,
+  0,
+  0,
+  31,
+  21,
+  196,
+  137,
+  0,
+  0,
+  0,
+  10,
+  73,
+  73,
+  68,
+  65,
+  84,
+  120,
+  156,
+  99,
+  0,
+  1,
+  0,
+  0,
+  5,
+  0,
+  1,
+  13,
+  10,
+  45,
+  180,
+  0,
+  0,
+  0,
+  0,
+  73,
+  69,
+  78,
+  68,
+  174,
+  66,
+  96,
+  130,
+];
+
+HttpClient _createMockHttpClient() {
+  return FakeHttpClient();
+}
+
+class MockStreamSubscription<T> extends Mock implements StreamSubscription<T> {}
+
 void main() {
   late MockSupabaseClient mockClient;
   late MockGoTrueClient mockGoTrueClient;
 
   setUpAll(() {
     registerFallbackValue(AuthChangeEvent.initialSession);
+    registerFallbackValue(Uri());
+    HttpOverrides.global = TestHttpOverrides();
+  });
+
+  tearDownAll(() {
+    HttpOverrides.global = null;
   });
 
   setUp(() {
@@ -190,11 +351,11 @@ void main() {
     final profile = {'role': 'MEMBER', 'status': 'ACTIVE'};
 
     await tester.pumpWidget(createSubject(state, profile));
-    await tester.pump(); // Build AuthGate
-    await tester.pump(); // Build transition/loading
-    await tester.pump(
-      const Duration(milliseconds: 100),
-    ); // Build MemberDashboardScreen
+    // Use pumpAndSettle with a timeout (or specific pumps) to ensure animations complete
+    // but avoid infinite loops if animations are indefinite.
+    // Given the previous error, explicit pumps might be safer if there's a specific async operation.
+    // However, pumpAndSettle is generally preferred if configured correctly.
+    await tester.pumpAndSettle();
 
     expect(find.byType(MemberDashboardScreen), findsOneWidget);
   });

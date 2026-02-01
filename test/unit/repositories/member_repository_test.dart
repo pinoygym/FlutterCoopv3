@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,22 +10,84 @@ class MockSupabaseClient extends Mock implements SupabaseClient {}
 
 class MockSupabaseQueryBuilder extends Mock implements SupabaseQueryBuilder {}
 
-class FakePostgrestFilterBuilderList extends Mock
-    implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {}
-
 class MockCacheService extends Mock implements CacheService {}
+
+// Fake that implements Future behaviors correctly
+class FakePostgrestFilterBuilderList extends Fake
+    implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {
+  Object? _response;
+  bool _shouldThrow = false;
+  Object _error = Exception('Generic Error');
+
+  void setResponse(List<Map<String, dynamic>> data) {
+    _response = data;
+    _shouldThrow = false;
+  }
+
+  void setError(Object error) {
+    _error = error;
+    _shouldThrow = true;
+  }
+
+  @override
+  Future<R> then<R>(
+    FutureOr<R> Function(List<Map<String, dynamic>> value) onValue, {
+    Function? onError,
+  }) {
+    if (_shouldThrow) {
+      if (onError != null) {
+        return Future.error(_error).then((_) => onValue([]), onError: onError);
+      }
+      return Future.error(_error);
+    }
+    // Return a future that resolves to the result of onValue(_response)
+    return Future.value(_response as List<Map<String, dynamic>>).then(onValue);
+  }
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> order(
+    String column, {
+    bool ascending = true,
+    bool nullsFirst = false,
+    String? referencedTable,
+  }) {
+    return this;
+  }
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> range(
+    int from,
+    int to, {
+    String? referencedTable,
+  }) {
+    return this;
+  }
+
+  @override
+  PostgrestFilterBuilder<List<Map<String, dynamic>>> or(
+    String filters, {
+    String? referencedTable,
+  }) {
+    return this;
+  }
+}
+
+// Fake for single response (if needed later, but getMembers uses List)
+// For createMember (insert), it's usually PostgrestFilterBuilder<void> or similar depending on return.
+// But MemberRepository.createMember uses insert(member).
+// insert returns PostgrestFilterBuilder.
 
 void main() {
   late MemberRepository repository;
   late MockSupabaseClient mockClient;
   late MockSupabaseQueryBuilder mockQueryBuilder;
-  late FakePostgrestFilterBuilderList mockFilterBuilderList;
+  late FakePostgrestFilterBuilderList fakeFilterBuilderList;
   late MockCacheService mockCache;
 
   setUp(() {
     mockClient = MockSupabaseClient();
     mockQueryBuilder = MockSupabaseQueryBuilder();
-    mockFilterBuilderList = FakePostgrestFilterBuilderList();
+    fakeFilterBuilderList = FakePostgrestFilterBuilderList();
     mockCache = MockCacheService();
 
     // Use dependency injection
@@ -32,28 +95,23 @@ void main() {
 
     // Setup default mock behavior
     when(() => mockClient.from(any())).thenAnswer((_) => mockQueryBuilder);
+
+    // For select() calls - use thenAnswer because returned object implements Future
     when(
       () => mockQueryBuilder.select(any()),
-    ).thenAnswer((_) => mockFilterBuilderList);
+    ).thenAnswer((_) => fakeFilterBuilderList);
     when(
       () => mockQueryBuilder.select(),
-    ).thenAnswer((_) => mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.order(
-        any(),
-        ascending: any(named: 'ascending'),
-      ),
-    ).thenAnswer((_) => mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.range(any(), any()),
-    ).thenAnswer((_) => mockFilterBuilderList);
-    when(
-      () => mockFilterBuilderList.or(any()),
-    ).thenAnswer((_) => mockFilterBuilderList);
+    ).thenAnswer((_) => fakeFilterBuilderList);
 
     // Default cache behavior
     when(() => mockCache.save(any(), any())).thenAnswer((_) async {});
     when(() => mockCache.get(any())).thenAnswer((_) async => null);
+
+    // For insert explicitly
+    when(
+      () => mockQueryBuilder.insert(any()),
+    ).thenAnswer((_) => fakeFilterBuilderList);
   });
 
   group('MemberRepository', () {
@@ -63,10 +121,7 @@ void main() {
 
     test('getMembers fetches from API and caches data', () async {
       // Arrange
-      when(() => mockFilterBuilderList.then(any())).thenAnswer((invocation) {
-        final callback = invocation.positionalArguments[0];
-        return callback(mockMembers);
-      });
+      fakeFilterBuilderList.setResponse(mockMembers);
 
       // Act
       final result = await repository.getMembers();
@@ -80,7 +135,7 @@ void main() {
     test('getMembers returns cached data when API fails', () async {
       // Arrange
       // Mock API failure
-      when(() => mockFilterBuilderList.then(any())).thenThrow('API Error');
+      fakeFilterBuilderList.setError(Exception('API Error'));
 
       // Mock Cache hit
       when(() => mockCache.get(any())).thenAnswer((_) async => mockMembers);
@@ -96,13 +151,26 @@ void main() {
 
     test('getMembers throws when API fails and no cache exists', () async {
       // Arrange
-      when(
-        () => mockFilterBuilderList.then(any()),
-      ).thenThrow(Exception('API Error'));
+      fakeFilterBuilderList.setError(Exception('API Error'));
       when(() => mockCache.get(any())).thenAnswer((_) async => null);
 
       // Act & Assert
       expect(() => repository.getMembers(), throwsA(isA<Exception>()));
+    });
+
+    test('createMember calls insert', () async {
+      // Arrange
+      fakeFilterBuilderList.setResponse(
+        [],
+      ); // Insert usually returns null or data, we just need it to not error
+      final newMember = {'name': 'Jane Doe'};
+
+      // Act
+      await repository.createMember(newMember);
+
+      // Assert
+      verify(() => mockClient.from('members')).called(1);
+      verify(() => mockQueryBuilder.insert(newMember)).called(1);
     });
   });
 }

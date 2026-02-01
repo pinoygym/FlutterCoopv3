@@ -117,5 +117,4 @@ void main() {
     // ); // Icons.dashboard is Home in the code
     // expect(find.byIcon(Icons.people), findsOneWidget); // TODO: Fix icon finding
   });
-  });
 }
