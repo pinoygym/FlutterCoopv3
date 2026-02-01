@@ -13,6 +13,7 @@ class MockSupabaseQueryBuilder extends Mock implements SupabaseQueryBuilder {}
 class MockCacheService extends Mock implements CacheService {}
 
 // Fake that implements Future behaviors correctly
+// ignore: must_be_immutable
 class FakePostgrestFilterBuilderList extends Fake
     implements PostgrestFilterBuilder<List<Map<String, dynamic>>> {
   Object? _response;
