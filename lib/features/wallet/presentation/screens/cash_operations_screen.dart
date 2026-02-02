@@ -185,10 +185,10 @@ class _CashOperationsScreenState extends ConsumerState<CashOperationsScreen> {
                   });
                 },
                 style: ButtonStyle(
-                  backgroundColor: MaterialStateProperty.resolveWith<Color?>((
+                  backgroundColor: WidgetStateProperty.resolveWith<Color?>((
                     states,
                   ) {
-                    if (states.contains(MaterialState.selected)) {
+                    if (states.contains(WidgetState.selected)) {
                       return _isCashIn
                           ? Colors.green.shade100
                           : Colors.orange.shade100;
@@ -321,10 +321,12 @@ class _CashOperationsScreenState extends ConsumerState<CashOperationsScreen> {
                           decimal: true,
                         ),
                         validator: (value) {
-                          if (value == null || value.isEmpty)
+                          if (value == null || value.isEmpty) {
                             return 'Enter amount';
-                          if (double.tryParse(value) == null)
+                          }
+                          if (double.tryParse(value) == null) {
                             return 'Invalid number';
+                          }
                           return null;
                         },
                         style: TextStyle(

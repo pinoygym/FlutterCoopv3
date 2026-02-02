@@ -49,9 +49,37 @@ class QRService {
     try {
       // Try to parse as JSON first
       final decoded = jsonDecode(cleanData) as Map<String, dynamic>;
+
+      // If JSON has an ID that looks like "MEM-001", clean it up there too if needed
+      if (decoded.containsKey('id')) {
+        final rawId = decoded['id'].toString();
+        if (rawId.toUpperCase().startsWith('MEM-')) {
+          final numericPart = rawId.replaceAll(RegExp(r'[^0-9]'), '');
+          if (numericPart.isNotEmpty) {
+            // We can return the cleaned numeric ID, which matches our DB assumption (int id)
+            // or keep the original if your DB stores "MEM-001" as a string.
+            // Based on the user prompt "equivalent ID number", we assume extracting the number is correct.
+            final idVal = int.tryParse(numericPart)?.toString();
+            if (idVal != null) {
+              decoded['id'] = idVal;
+            }
+          }
+        }
+      }
       return decoded;
     } catch (e) {
       // If not JSON, try to extract ID from various formats
+
+      // 0. Handle "MEM-XXX" specific format (e.g. MEM-001)
+      if (cleanData.toUpperCase().startsWith('MEM-')) {
+        final numericPart = cleanData.replaceAll(RegExp(r'[^0-9]'), '');
+        if (numericPart.isNotEmpty) {
+          final idVal = int.tryParse(numericPart);
+          if (idVal != null) {
+            return {'id': idVal.toString(), 'type': 'member_id_formatted'};
+          }
+        }
+      }
 
       // 1. Check if it's a URL ending in a number (e.g. https://domain.com/12345)
       // This handles cases where QR codes are actually profile links

@@ -17,6 +17,13 @@ class QRScannerRepository extends BaseRepository {
         throw Exception('Invalid QR code: No member ID found');
       }
 
+      // Validate that ID is numeric (since DB expects integer id)
+      if (int.tryParse(memberId) == null) {
+        throw Exception(
+          'Invalid Member ID format: "$memberId". Expected a numeric ID.',
+        );
+      }
+
       // Fetch member details from database
       final response = await client
           .from('members')

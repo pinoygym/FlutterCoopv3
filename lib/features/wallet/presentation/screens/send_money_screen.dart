@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../providers/data_providers.dart';
 import '../../../../features/member_dashboard/services/qr_service.dart';
+import '../../../../features/auth/presentation/widgets/pin_verification_sheet.dart';
+import '../../../../features/auth/presentation/screens/set_pin_screen.dart';
 
 class SendMoneyScreen extends ConsumerStatefulWidget {
   const SendMoneyScreen({super.key});
@@ -126,6 +128,36 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
       return;
     }
 
+    // Check if PIN is set
+    final pinService = ref.read(pinServiceProvider);
+    final isPinSet = await pinService.isPinSet();
+
+    if (!isPinSet) {
+      if (!mounted) return;
+      final bool? pinCreated = await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SetPinScreen()),
+      );
+      if (pinCreated != true) return; // User cancelled
+    }
+
+    if (!mounted) return;
+
+    // Show verification sheet
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => PinVerificationSheet(
+        onSuccess: () {
+          Navigator.pop(context); // Close sheet
+          _performTransfer(amount);
+        },
+      ),
+    );
+  }
+
+  Future<void> _performTransfer(double amount) async {
     setState(() => _isSending = true);
 
     try {
@@ -278,10 +310,12 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen> {
                           decimal: true,
                         ),
                         validator: (value) {
-                          if (value == null || value.isEmpty)
+                          if (value == null || value.isEmpty) {
                             return 'Enter amount';
-                          if (double.tryParse(value) == null)
+                          }
+                          if (double.tryParse(value) == null) {
                             return 'Invalid number';
+                          }
                           return null;
                         },
                         style: const TextStyle(

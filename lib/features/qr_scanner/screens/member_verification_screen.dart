@@ -240,7 +240,7 @@ class MemberVerificationScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      member['id'] as String? ?? 'Unknown',
+                      member['id']?.toString() ?? 'Unknown',
                       style: GoogleFonts.robotoMono(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
