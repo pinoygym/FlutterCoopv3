@@ -76,8 +76,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // AuthGate will handle navigation
     } on AuthException catch (e) {
       if (mounted) {
+        String message = e.message;
+        if (message.contains('Invalid login credentials')) {
+          message =
+              'Invalid email or password. If you haven\'t created an account yet, please sign up below.';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
         );
       }
     } catch (e) {
