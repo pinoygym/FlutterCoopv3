@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/data_providers.dart';
+import '../philippines_settings/models/philippines_settings_models.dart';
 
 class AddMemberScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic>? member;
@@ -20,6 +21,17 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   String _role = 'MEMBER';
   String _status = 'PENDING';
   bool _isLoading = false;
+
+  // Philippines Settings
+  Region? _selectedRegion;
+  Province? _selectedProvince;
+  City? _selectedCity;
+  Barangay? _selectedBarangay;
+
+  List<Region> _regions = [];
+  List<Province> _provinces = [];
+  List<City> _cities = [];
+  List<Barangay> _barangays = [];
 
   final List<String> _roles = [
     'ADMIN',
@@ -42,6 +54,72 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       _role = widget.member!['role'] as String? ?? 'MEMBER';
       _status = widget.member!['status'] as String? ?? 'PENDING';
     }
+
+    _loadRegions();
+  }
+
+  void _loadRegions() {
+    final service = ref.read(philippinesSettingsServiceProvider);
+    setState(() {
+      _regions = service.getRegions();
+    });
+  }
+
+  void _onRegionChanged(Region? region) {
+    if (region == null) return;
+    final service = ref.read(philippinesSettingsServiceProvider);
+    setState(() {
+      _selectedRegion = region;
+      _selectedProvince = null;
+      _selectedCity = null;
+      _selectedBarangay = null;
+      _provinces = service.getProvinces(region.code);
+      _cities = [];
+      _barangays = [];
+      _updateAddressController();
+    });
+  }
+
+  void _onProvinceChanged(Province? province) {
+    if (province == null) return;
+    final service = ref.read(philippinesSettingsServiceProvider);
+    setState(() {
+      _selectedProvince = province;
+      _selectedCity = null;
+      _selectedBarangay = null;
+      _cities = service.getCities(province.code);
+      _barangays = [];
+      _updateAddressController();
+    });
+  }
+
+  void _onCityChanged(City? city) {
+    if (city == null) return;
+    final service = ref.read(philippinesSettingsServiceProvider);
+    setState(() {
+      _selectedCity = city;
+      _selectedBarangay = null;
+      _barangays = service.getBarangays(city.code);
+      _updateAddressController();
+    });
+  }
+
+  void _onBarangayChanged(Barangay? barangay) {
+    if (barangay == null) return;
+    setState(() {
+      _selectedBarangay = barangay;
+      _updateAddressController();
+    });
+  }
+
+  void _updateAddressController() {
+    final parts = [
+      if (_selectedBarangay != null) _selectedBarangay!.name,
+      if (_selectedCity != null) _selectedCity!.name,
+      if (_selectedProvince != null) _selectedProvince!.name,
+      if (_selectedRegion != null) _selectedRegion!.name,
+    ];
+    _addressController.text = parts.join(', ');
   }
 
   Future<void> _saveMember() async {
@@ -178,13 +256,90 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                 onChanged: (value) => setState(() => _status = value!),
               ),
               const SizedBox(height: 16),
+              const Text(
+                'Address Selection (Philippines)',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<Region>(
+                value: _selectedRegion,
+                decoration: const InputDecoration(
+                  labelText: 'Region',
+                  border: OutlineInputBorder(),
+                ),
+                items: _regions
+                    .map(
+                      (r) => DropdownMenuItem(
+                        value: r,
+                        child: Text(
+                          r.regionName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _onRegionChanged,
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<Province>(
+                value: _selectedProvince,
+                decoration: const InputDecoration(
+                  labelText: 'Province',
+                  border: OutlineInputBorder(),
+                ),
+                items: _provinces
+                    .map(
+                      (p) => DropdownMenuItem(
+                        value: p,
+                        child: Text(p.name, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _selectedRegion == null ? null : _onProvinceChanged,
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<City>(
+                value: _selectedCity,
+                decoration: const InputDecoration(
+                  labelText: 'City/Municipality',
+                  border: OutlineInputBorder(),
+                ),
+                items: _cities
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(c.name, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _selectedProvince == null ? null : _onCityChanged,
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<Barangay>(
+                value: _selectedBarangay,
+                decoration: const InputDecoration(
+                  labelText: 'Barangay',
+                  border: OutlineInputBorder(),
+                ),
+                items: _barangays
+                    .map(
+                      (b) => DropdownMenuItem(
+                        value: b,
+                        child: Text(b.name, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _selectedCity == null ? null : _onBarangayChanged,
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _addressController,
                 decoration: const InputDecoration(
-                  labelText: 'Address',
+                  labelText: 'Full Address (Auto-populated)',
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 2,
+                readOnly: true,
               ),
               const SizedBox(height: 16),
               TextFormField(

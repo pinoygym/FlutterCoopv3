@@ -15,6 +15,7 @@ import '../logic/version_check_service.dart';
 import '../features/wallet/data/repositories/wallet_repository.dart';
 import '../features/auth/services/biometric_service.dart';
 import '../features/auth/services/pin_service.dart';
+import '../features/philippines_settings/services/philippines_settings_service.dart';
 
 // Repository Providers
 final authRepositoryProvider = Provider((ref) => AuthRepository());
@@ -40,6 +41,9 @@ final versionCheckServiceProvider = Provider((ref) {
 
 final biometricServiceProvider = Provider((ref) => BiometricService());
 final pinServiceProvider = Provider((ref) => PinService());
+final philippinesSettingsServiceProvider = Provider(
+  (ref) => PhilippinesSettingsService(),
+);
 
 // Auth Providers
 final authStateProvider = StreamProvider<AuthState>((ref) {
